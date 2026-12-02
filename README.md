@@ -117,8 +117,8 @@ El cliente de escritorio de LagnaroK se distribuye para Windows de 64 bits en do
 
 | Tipo | Archivo | Tamaño | Enlace de Descarga |
 | :--- | :--- | :--- | :--- |
-| **Instalador de Windows (Recomendado)** | `LagnaroK-Setup.msi` | ~66 MB | [**Descargar Instalador MSI**](https://github.com/k3ldon/Lro3-Cliente/releases/latest/download/LagnaroK-Setup.msi) |
-| **Ejecutable Portable Directo** | `RO3Launcher.exe` | ~72 MB | [**Descargar RO3Launcher.exe**](https://github.com/k3ldon/Lro3-Cliente/releases/latest/download/RO3Launcher.exe) |
+| **Instalador de Windows (Recomendado)** | `LagnaroK-Setup.msi` | ~63 MB | [**Descargar Instalador MSI**](https://github.com/k3ldon/Lro3-Cliente/releases/latest/download/LagnaroK-Setup.msi) |
+| **Ejecutable Portable Directo** | `RO3Launcher.exe` | ~69 MB | [**Descargar RO3Launcher.exe**](https://github.com/k3ldon/Lro3-Cliente/releases/latest/download/RO3Launcher.exe) |
 
 > 💡 **Nota**: También puedes descargar versiones previas o específicas desde la sección de [GitHub Releases](https://github.com/k3ldon/Lro3-Cliente/releases). El archivo `RO3Launcher.exe` se encuentra además trackeado en la raíz de este repositorio mediante **Git LFS**.
 
