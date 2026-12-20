@@ -86,8 +86,9 @@ El repositorio del servidor y código fuente de la plataforma se encuentra en [*
 - **Canal en Español Completo**: Traducción profunda de interfaces, habilidades, misiones, diálogos y descripciones mediante `es_overrides.tsv` y `translations_es/`, con 100% de cobertura y 0 textos faltantes.
 - **Selector In-Game**: Integración en el motor de Unity (`LanguageHook.cs`) permitiendo alternar entre Español e Inglés directamente desde el menú nativo de `Ajustes -> Idioma del sistema` en el cliente de PC.
 
-#### 9. Fidelidad de Cliente y Parches IL (Release `official-140085-r5`)
+#### 9. Fidelidad de Cliente y Parches IL (Releases `official-140085-r5` → `official-140104`)
 - Solución al problema de colisión de basenames en el recovery manifest oficial firmado con RSA (`HappyEngine.Resource.dll`), implementando un parche IL en publish time (`DisambiguateLegacyBasenames`) que preserva la integridad criptográfica oficial sin requerir alteraciones al manifest firmado.
+- Soporte del cliente actualizado `official-140104` mediante hot-update de DLLs (`client-dlls`: `Ro3Emu.ClientHooks.dll` / `Ro3Emu.Loc.dll`), sin reinstalación del juego.
 
 #### 10. Panel de Control Web Corporativo ([cp.lagnarok.online](https://cp.lagnarok.online))
 - Aplicación web desarrollada en Next.js con diseño corporativo, monitor de rates y jugadores en vivo, conmutación instantánea de modo mantenimiento sin reinicio (0 ms), editor de ajustes autoritativos del servidor (`/admin/servidor`), monitor de reinicio de servicio con captura de logs y portal de seguridad de cuenta.
@@ -99,7 +100,7 @@ El repositorio del servidor y código fuente de la plataforma se encuentra en [*
 | Área / Sistema | Upstream (`aethai/ro3emu-server`) | Lro3 (`k3ldon/Lro3` + `Lro3-Cliente`) |
 |---|---|---|
 | **Idioma y Localización** | Inglés básico con textos en chino sin traducir. | **Español completo** con selector nativo en ajustes de Unity (`LanguageHook.cs`) y cero textos faltantes. |
-| **Lanzador de Escritorio** | Consola básica o launcher mínimo de terceros. | **`RO3Launcher.exe` v1.2.27+**: descarga Full-Pack Zstandard multi-parte, HTTP Range resume y noticias en vivo. |
+| **Lanzador de Escritorio** | Consola básica o launcher mínimo de terceros. | **`RO3Launcher.exe` v1.2.30**: descarga Full-Pack Zstandard multi-parte, HTTP Range resume y noticias en vivo. |
 | **Seguridad de Acceso** | Login directo sin autenticación adicional. | **2FA / TOTP RFC 6238 nativo**, guardado DPAPI cifrado, códigos de rescate y launcher-only gate. |
 | **Población y Gremios** | Sin bots o limitado a pruebas sintéticas. | **`Ro3Emu.FakePlayers`**: bots en ciudades, compañeros de mazmorra y **GvG simulado (`!gvg`)** con 140+ bots y artillería. |
 | **Economía de Servidor** | Dependiente 100% de jugadores reales. | **`StallPatrons` y `AuctionPatrons`**: compras simuladas en puestos de jugadores, subastas activas y `PartyExpShare`. |
@@ -108,6 +109,7 @@ El repositorio del servidor y código fuente de la plataforma se encuentra en [*
 | **Mundo y Exploración** | NPCs estáticos sin interacción. | **Despacho de acciones (Opcode 31207)** con NPCs interactivos, lore y misiones en más de 10 ciudades. |
 | **Gráficos en PC** | Calidad móvil estándar de Unity. | **Potenciador Gráfico URP en tiempo real (F10 / `/gfx`)**: sombras 4K, mallas LODX, SMAA + FSR RCAS y SSR. |
 | **Personalización** | Tintes básicos limitados. | **NPC Alba en Prontera**: más de 700 paletas de ropa Kamishi con **vista previa 3D in-game interactiva**. |
+| **Contenido `official-140104`** | Sin soporte post-140085. | **PvP Flag** (NPC Boya, bonus EXP, hostilidad autoritativa) y **Weekly Pack** (TowerSweepBank, MvpBank, DodoBank, cofres 7011..7015), montura **Deniro** y actividades semanales — con paridad total del servidor ([k3ldon/Lro3](https://github.com/k3ldon/Lro3)). |
 
 ---
 
@@ -120,7 +122,7 @@ El cliente de escritorio de LagnaroK se distribuye para Windows de 64 bits en do
 | **Instalador de Windows (Recomendado)** | `LagnaroK-Setup.msi` | ~63 MB | [**Descargar Instalador MSI**](https://github.com/k3ldon/Lro3-Cliente/releases/latest/download/LagnaroK-Setup.msi) |
 | **Ejecutable Portable Directo** | `RO3Launcher.exe` | ~69 MB | [**Descargar RO3Launcher.exe**](https://github.com/k3ldon/Lro3-Cliente/releases/latest/download/RO3Launcher.exe) |
 
-> 💡 **Nota**: También puedes descargar versiones previas o específicas desde la sección de [GitHub Releases](https://github.com/k3ldon/Lro3-Cliente/releases). El archivo `RO3Launcher.exe` se encuentra además trackeado en la raíz de este repositorio mediante **Git LFS**.
+> 💡 **Nota**: También puedes descargar versiones previas o específicas desde la sección de [GitHub Releases](https://github.com/k3ldon/Lro3-Cliente/releases) (última: `v2026.12.19` — Launcher `1.2.30`). El archivo `RO3Launcher.exe` se encuentra además trackeado en la raíz de este repositorio mediante **Git LFS**.
 
 ---
 
