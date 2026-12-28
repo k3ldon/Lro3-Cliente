@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LRO3 · Mapa de Infraestructura y Red</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/cytoscape@3.30.4/dist/cytoscape.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --header-h: 58px;
+      --filter-h: 48px;
+      --panel-w: 390px;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --focus-ring: 0 0 0 2px #0c1117, 0 0 0 4px #60a5fa;
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0b1016;
+      --bg-surface: #111822;
+      --bg-elevated: #172130;
+      --bg-hover: #1e2b3d;
+      --border: #253244;
+      --border-strong: #34465e;
+      --text-primary: #eef3f9;
+      --text-secondary: #a4b4c8;
+      --text-muted: #7c8fa6;
+      --chip-bg: #151e2b;
+      --chip-active-bg: #1d3659;
+      --chip-active-border: #4c8df6;
+      --chip-active-text: #dbeafe;
+      --shadow-panel: -8px 0 28px rgba(0, 0, 0, 0.42);
+      --shadow-float: 0 6px 20px rgba(0, 0, 0, 0.4);
+      --code-bg: #0d141d;
+    }
+
+    [data-theme="light"] {
+      --bg-canvas: #f2f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-hover: #eef2f7;
+      --border: #d7e0eb;
+      --border-strong: #b8c6d8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #52637a;
+      --chip-bg: #f1f5f9;
+      --chip-active-bg: #dbeafe;
+      --chip-active-border: #2563eb;
+      --chip-active-text: #1e3a8a;
+      --shadow-panel: -8px 0 24px rgba(15, 23, 42, 0.08);
+      --shadow-float: 0 6px 18px rgba(15, 23, 42, 0.1);
+      --code-bg: #f1f5f9;
+      --focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #2563eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    /* Top Header */
+    .topbar {
+      height: var(--header-h);
+      min-height: var(--header-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 0 16px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      background: #1d4ed8;
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title h1 {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Search & Header Controls */
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: min(360px, 100%);
+      flex-shrink: 1;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 72px 0 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      font-size: 13px;
+      color: var(--text-primary);
+      transition: border-color 140ms ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:hover {
+      border-color: var(--border-strong);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-meta {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .search-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .search-clear {
+      display: none;
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .search-clear.visible {
+      display: grid;
+      place-items: center;
+    }
+
+    .search-clear:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      background: var(--bg-surface);
+    }
+
+    .search-results {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      right: 0;
+      max-height: 300px;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      z-index: 60;
+      display: none;
+    }
+
+    .search-results.open {
+      display: block;
+    }
+
+    .search-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover, .search-item.active {
+      background: var(--bg-hover);
+    }
+
+    .search-item-main {
+      min-width: 0;
+    }
+
+    .search-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .search-item-sub {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-icon {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-icon[aria-pressed="true"] {
+      background: var(--chip-active-bg);
+      border-color: var(--chip-active-border);
+      color: var(--chip-active-text);
+    }
+
+    /* Filter Bar */
+    .filterbar {
+      min-height: var(--filter-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 6px 16px;
+      z-index: 25;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .chip {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--chip-bg);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .chip:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .chip.active {
+      background: var(--chip-active-bg);
+      border-color: var(--chip-active-border);
+      color: var(--chip-active-text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .layer-select {
+      height: 28px;
+      max-width: 195px;
+      padding: 0 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #cy {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-canvas);
+      position: relative;
+    }
+
+    /* Status & Empty / Error / Loading Overlays */
+    .canvas-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-canvas);
+      z-index: 40;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .canvas-overlay.visible {
+      display: flex;
+    }
+
+    .overlay-card {
+      max-width: 420px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+    }
+
+    .overlay-card h2 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .overlay-card p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .empty-banner {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      padding: 10px 16px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      font-size: 13px;
+    }
+
+    .empty-banner.visible {
+      display: flex;
+    }
+
+    /* Floating Zoom & Layout Controls */
+    .zoom-dock {
+      position: absolute;
+      left: 16px;
+      bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: var(--shadow-float);
+      z-index: 20;
+    }
+
+    .zoom-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .zoom-btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      min-width: 46px;
+      text-align: center;
+      user-select: none;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .dock-text-btn {
+      height: 34px;
+      padding: 0 10px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dock-text-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    /* Compact Summary Pill (Top-Left inside canvas) */
+    .hud-counter {
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    /* Right Side Inspector Drawer */
+    .inspector {
+      width: var(--panel-w);
+      max-width: 100vw;
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border);
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-direction: column;
+      z-index: 25;
+      transition: transform 180ms ease;
+    }
+
+    .inspector.collapsed {
+      display: none;
+    }
+
+    .inspector-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .inspector-type {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .inspector-subtitle {
+      margin: 4px 0 0;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      overflow-wrap: break-word;
+      line-height: 1.4;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .close-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .inspector-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .desc-text {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .meta-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .meta-k {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .meta-v {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--text-primary);
+      display: block;
+      word-break: break-word;
+    }
+
+    /* Ports Table */
+    .ports-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .ports-table th, .ports-table td {
+      text-align: left;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .ports-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .ports-table th {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--bg-surface);
+    }
+
+    .port-mono {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    /* Dependency List */
+    .dep-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dep-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+
+    .dep-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .dep-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dep-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .dep-proto {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .dep-note {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .files-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .file-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 4px 8px;
+      word-break: break-all;
+    }
+
+    .inspector-empty {
+      padding: 28px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .inspector-empty h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .inspector-empty p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .quick-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Mobile & Tablet Responsive */
+    @media (max-width: 900px) {
+      :root {
+        --panel-w: 100vw;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .kbd-hint {
+        display: none;
+      }
+
+      .inspector {
+        position: fixed;
+        right: 0;
+        top: var(--header-h);
+        bottom: 0;
+        width: min(400px, 100vw);
+        z-index: 45;
+      }
+
+      .zoom-dock {
+        left: 10px;
+        bottom: 10px;
+      }
+
+      .zoom-btn, .dock-text-btn, .btn-icon, .chip, .close-btn {
+        min-height: 40px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 0 10px;
+        gap: 8px;
+      }
+
+      .brand-title h1 {
+        font-size: 13.5px;
+      }
+
+      .btn-label-hide-sm {
+        display: none;
+      }
+
+      .hud-counter {
+        top: 10px;
+        left: 10px;
+        font-size: 10.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">RO3</div>
+        <div class="brand-title">
+          <h1>LRO3 · Topología de Infraestructura y Red</h1>
+          <span class="brand-sub">Repositorios: Lro3, Lro3-iOS, Lro3-Android + Producción OCI / Homelab</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="search-wrap" role="search">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="9" cy="9" r="6"></circle>
+            <path d="M13.5 13.5L17 17" stroke-linecap="round"></path>
+          </svg>
+          <input
+            id="searchInput"
+            class="search-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Buscar nodo, puerto (33100), servicio o repo..."
+            aria-label="Buscar nodos por nombre, puerto, servicio o repositorio"
+          />
+          <div class="search-meta">
+            <span id="searchCount" class="search-count" aria-live="polite"></span>
+            <button id="searchClear" class="search-clear" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda">&times;</button>
+            <span id="kbdHint" class="kbd-hint" aria-hidden="true">/</span>
+          </div>
+          <div id="searchResults" class="search-results" role="listbox" aria-label="Resultados de búsqueda"></div>
+        </div>
+
+        <button id="toggleLabelsBtn" class="btn-icon" type="button" aria-pressed="true" title="Mostrar u ocultar etiquetas en enlaces">
+          <span class="btn-label-hide-sm">Etiquetas</span>
+        </button>
+
+        <button id="themeToggleBtn" class="btn-icon" type="button" aria-pressed="false" title="Cambiar entre tema oscuro y claro">
+          <span id="themeLabel">Claro</span>
+        </button>
+
+        <button id="inspectorToggleBtn" class="btn-icon" type="button" aria-pressed="true" title="Mostrar u ocultar panel lateral">
+          <span class="btn-label-hide-sm">Inspector</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Service Type Filter & Layer Bar -->
+    <nav class="filterbar" aria-label="Filtros de servicio y capa">
+      <div class="filter-group" id="typeFilters" role="group" aria-label="Filtrar por tipo de servicio">
+        <span class="filter-label">Servicios:</span>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="layerJump">Capa / Subred:</label>
+        <select id="layerJump" class="layer-select">
+          <option value="all">Todas las capas</option>
+        </select>
+
+        <label class="filter-label" for="layoutSelect">Vista:</label>
+        <select id="layoutSelect" class="layer-select">
+          <option value="preset">Arquitectura por capas</option>
+          <option value="breadthfirst">Jerárquico (flujo)</option>
+          <option value="cose">Distribución orgánica</option>
+        </select>
+      </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div id="cy" role="application" aria-label="Mapa de red interactivo de LRO3"></div>
+
+      <div id="hudCounter" class="hud-counter" aria-live="polite">Cargando mapa...</div>
+
+      <!-- Empty Filter State -->
+      <div id="emptyBanner" class="empty-banner" role="status">
+        <span>Ningún nodo coincide con los filtros actuales.</span>
+        <button id="resetFiltersBtn" class="btn-primary" type="button">Restablecer filtros</button>
+      </div>
+
+      <!-- Loading / CDN Error Overlay -->
+      <div id="loadingOverlay" class="canvas-overlay visible" role="status">
+        <div class="overlay-card">
+          <h2 id="overlayTitle">Inicializando mapa de red...</h2>
+          <p id="overlayDesc">Cargando motor gráfico Cytoscape.js y trazando capas de infraestructura.</p>
+          <button id="retryBtn" class="btn-primary" type="button" style="display:none;">Reintentar carga</button>
+        </div>
+      </div>
+
+      <!-- Zoom & Navigation Dock -->
+      <div class="zoom-dock" role="toolbar" aria-label="Controles de zoom y navegación">
+        <button id="zoomOutBtn" class="zoom-btn" type="button" title="Alejar (-)" aria-label="Alejar">&minus;</button>
+        <span id="zoomReadout" class="zoom-readout">100%</span>
+        <button id="zoomInBtn" class="zoom-btn" type="button" title="Acercar (+)" aria-label="Acercar">+</button>
+        <span class="dock-sep" aria-hidden="true"></span>
+        <button id="fitBtn" class="dock-text-btn" type="button" title="Ajustar todo el mapa (0)">Ajustar</button>
+        <button id="centerSelBtn" class="dock-text-btn" type="button" title="Centrar en el nodo seleccionado">Centrar</button>
+        <button id="clearSelBtn" class="dock-text-btn" type="button" title="Quitar selección (Esc)">Limpiar</button>
+      </div>
+
+      <!-- Right Inspector Panel -->
+      <aside id="inspector" class="inspector" aria-label="Detalles del nodo seleccionado">
+        <div id="inspectorContent"></div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. SERVICE TYPES & LAYER DEFINITIONS
+      // =========================================================================
+      const SERVICE_TYPES = {
+        client:   { label: 'Clientes',         color: '#38bdf8', darkBg: '#0f2537', lightBg: '#e0f2fe', textDark: '#e0f2fe', textLight: '#0c4a6e' },
+        edge:     { label: 'Edge / Externo',   color: '#f59e0b', darkBg: '#2e210e', lightBg: '#fef3c7', textDark: '#fef3c7', textLight: '#78350f' },
+        proxy:    { label: 'Proxy / CDN',      color: '#60a5fa', darkBg: '#132440', lightBg: '#dbeafe', textDark: '#dbeafe', textLight: '#1e3a8a' },
+        game:     { label: 'Servidor Juego',   color: '#34d399', darkBg: '#0f2b24', lightBg: '#d1fae5', textDark: '#d1fae5', textLight: '#065f46' },
+        database: { label: 'Base de Datos',    color: '#c084fc', darkBg: '#261738', lightBg: '#f3e8ff', textDark: '#f3e8ff', textLight: '#581c87' },
+        network:  { label: 'Red / Túnel',      color: '#2dd4bf', darkBg: '#10292b', lightBg: '#ccfbf1', textDark: '#ccfbf1', textLight: '#115e59' },
+        ci:       { label: 'CI/CD / Sync',     color: '#fb923c', darkBg: '#301d11', lightBg: '#ffedd5', textDark: '#ffedd5', textLight: '#7c2d12' },
+        service:  { label: 'Servicios / Ops',  color: '#94a3b8', darkBg: '#1c2533', lightBg: '#e2e8f0', textDark: '#e2e8f0', textLight: '#1e293b' }
+      };
+
+      const LAYERS = [
+        {
+          id: 'layer-clients',
+          label: 'CAPA 1 · CLIENTES (iOS · ANDROID · PC)',
+          shortLabel: 'Capa 1 · Clientes',
+          subnet: 'Internet pública (Jugadores)',
+          repos: ['Lro3-iOS', 'Lro3-Android', 'Lro3'],
+          description: 'Aplicaciones cliente multiplataforma compiladas para iOS (IPA), Android (APK/AAB) y Windows (Ro3EmuLauncher.exe). Consumen API HTTP/SDK, parches incrementales FastCDC y conexiones TCP Phonest hacia los gates de juego.'
+        },
+        {
+          id: 'layer-edge',
+          label: 'CAPA 2 · EDGE PÚBLICO, DNS Y EXTERNOS',
+          shortLabel: 'Capa 2 · Edge & CI/CD',
+          subnet: 'Cloudflare Anycast · GitHub · Genesis CDN',
+          repos: ['Lro3', 'Lro3-iOS', 'Lro3-Android'],
+          description: 'Capa perimetral pública: Cloudflare gestiona DNS autoritativo (game.lagnarok.online) y túneles Zero Trust (ro3/cp/db/lagnarok.online). Incluye el publisher oficial Genesis y los pipelines GitHub Actions.'
+        },
+        {
+          id: 'layer-oci',
+          label: 'CAPA 3 · ORACLE CLOUD SANTIAGO (VCN 10.0.0.0/24)',
+          shortLabel: 'Capa 3 · Oracle Santiago',
+          subnet: '10.0.0.0/24 (AD-1 · 2x E2.1.Micro Always Free)',
+          repos: ['Lro3', 'Infraestructura Live'],
+          description: 'Dos instancias Ubuntu 24.04 Always Free en Santiago separando el tráfico sensible a latencia (ro3-proxy: HAProxy + DERP) de la entrega masiva de parches (oracle-micro-2: Nginx + Cloudflared + 28 GB patchrepo), comunicadas por red privada VCN (<0.5 ms).'
+        },
+        {
+          id: 'layer-mesh',
+          label: 'CAPA 4 · RED MESH TAILSCALE Y TÚNELES CIFRADOS',
+          shortLabel: 'Capa 4 · Mesh & Túneles',
+          subnet: 'Tailscale 100.64.0.0/10 (UDP 41641) + Reverse SSH',
+          repos: ['Lro3', 'Infraestructura Live'],
+          description: 'Conectividad privada punto a punto entre Oracle Cloud Santiago y los nodos del homelab sin exponer puertos de la red local. Combina túnel SSH inverso de baja latencia (primario) con WireGuard Tailscale (respaldo y sincronización).'
+        },
+        {
+          id: 'layer-nuc',
+          label: 'CAPA 5 · HOMELAB CORE · keldon-nuc (Red Privada)',
+          shortLabel: 'Capa 5 · keldon-nuc',
+          subnet: 'Tailscale Mesh (privado) · Red Comercial · Debian 13',
+          repos: ['Lro3', 'Infraestructura Live'],
+          description: 'Nodo principal de ejecución de RO3Emu (.NET 10), SQLite WAL, Panel de control Node.js, base web LRO3_DB, correo SMTP/DKIM, sincronización diaria con Genesis y réplica hacia Oracle.'
+        },
+        {
+          id: 'layer-intel',
+          label: 'CAPA 6 · HOMELAB OPS · keldon-intel (Red Privada)',
+          shortLabel: 'Capa 6 · keldon-intel',
+          subnet: 'Tailscale Homelab Ops · Red Residencial · Debian 13',
+          repos: ['Infraestructura Live'],
+          description: 'Nodo auxiliar residencial que ejecuta el centinela oci-checker (sniper Ampere ARM en OCI Santiago), bot de monitoreo Telegram, OmniRoute, Plex y nodos residenciales (MystNodes, Honeygain, Grass, DAWN, Titan, EarnApp).'
+        }
+      ];
+
+      // =========================================================================
+      // 2. INFRASTRUCTURE NODES (VERIFIED FROM REPOS + LIVE SERVERS)
+      // =========================================================================
+      const NODES = [
+        // --- Layer 1: Clients ---
+        {
+          id: 'client-ios',
+          parent: 'layer-clients',
+          label: 'Cliente iOS\n(Lro3-iOS)',
+          type: 'client',
+          repo: 'k3ldon/Lro3-iOS',
+          host: 'iOS arm64 (minOS 14.0) · v1.0.93',
+          subnet: 'Internet pública',
+          pos: { x: 200, y: 70 },
+          description: 'Port nativo de RO3 para iOS construido con Unity 2022.3.62f3, xLua (Lua 5.4.1), Wwise 2024.1.6 y plugins nativos (fsni_darwin, ro3_tex). Ro3Ios.Hooks resuelve webBase (https://lagnarok.online por defecto, más DawnRO3 y Chronicles RO en Ro3Servers.json) y consulta parches incrementales en live.json.',
+          ports: [
+            { port: '443', proto: 'HTTPS (out)', role: 'API SDK, serverlist, login, tienda y descarga de parches' },
+            { port: '20000', proto: 'TCP (out)', role: 'MicroGate (login de sesión y selección de reino)' },
+            { port: '33100', proto: 'TCP (out)', role: 'GameGate (protocolo binario Phonest + RC4 + zlib)' }
+          ],
+          files: [
+            'Lro3-iOS/hooks/ServerEndpoints.cs',
+            'Lro3-iOS/hooks/Servers.cs',
+            'Lro3-iOS/unity-template/Assets/Shell/Resources/Ro3Servers.json',
+            'Lro3-iOS/unity-template/Assets/Shell/Resources/Ro3Patch.txt'
+          ]
+        },
+        {
+          id: 'client-android',
+          parent: 'layer-clients',
+          label: 'Cliente Android\n(Lro3-Android)',
+          type: 'client',
+          repo: 'k3ldon/Lro3-Android',
+          host: 'Android arm64-v8a / x86_64 · API 34',
+          subnet: 'Internet pública',
+          pos: { x: 520, y: 70 },
+          description: 'Port Android con Unity 2022.3.62f3 y librerías NDK nativas (libfsni.so, ro3_chunk.o, libro3_tex.so). Incluye Ro3Android.Hooks para resolución de endpoints y Ro3Updater (foregroundServiceType=dataSync compatible con Google Play) para parches incrementales.',
+          ports: [
+            { port: '443', proto: 'HTTPS (out)', role: 'API SDK (/sdk/login con client_version), serverlist y updater' },
+            { port: '20000', proto: 'TCP (out)', role: 'MicroGate TCP' },
+            { port: '33100', proto: 'TCP (out)', role: 'GameGate TCP' }
+          ],
+          files: [
+            'Lro3-Android/hooks/ServerEndpoints.cs',
+            'Lro3-Android/hooks/Servers.cs',
+            'Lro3-Android/unity-template/Assets/Shell/Resources/Ro3Servers.json',
+            'Lro3-Android/.github/workflows/build-apk.yml'
+          ]
+        },
+        {
+          id: 'client-pc',
+          parent: 'layer-clients',
+          label: 'Cliente PC & Launcher\n(Ro3Emu.Launcher)',
+          type: 'client',
+          repo: 'k3ldon/Lro3',
+          host: 'Windows x64 · WPF + WebView2',
+          subnet: 'Internet pública',
+          pos: { x: 840, y: 70 },
+          description: 'Launcher oficial de Windows (Ro3EmuLauncher.exe) con motor Ro3Emu.Patcher (FastCDC + zstd + fullPack multi-parte <= 2.2 GB con rescate de staging) y hooks inyectados Ro3Emu.ClientHooks / Ro3Emu.Loc para el cliente PC.',
+          ports: [
+            { port: '443', proto: 'HTTPS (out)', role: 'Parches (ro3.lagnarok.online), Auth, Panel CP y LRO3 DB' },
+            { port: '20000', proto: 'TCP (out)', role: 'MicroGate TCP' },
+            { port: '33100', proto: 'TCP (out)', role: 'GameGate TCP (Phonest + RC4 + zlib)' }
+          ],
+          files: [
+            'Lro3/src/Ro3Emu.Launcher',
+            'Lro3/src/Ro3Emu.Patcher',
+            'Lro3/src/Ro3Emu.ClientHooks',
+            'Lro3/docs/official-sync-pipeline.md'
+          ]
+        },
+
+        // --- Layer 2: Edge & External ---
+        {
+          id: 'cf-edge',
+          parent: 'layer-edge',
+          label: 'Cloudflare DNS\n& Zero Trust Tunnels',
+          type: 'edge',
+          repo: 'Infraestructura Live',
+          host: 'lagnarok.online · ro3 / cp / db / game',
+          subnet: 'Cloudflare Anycast Edge',
+          pos: { x: 520, y: 265 },
+          description: 'Enrutamiento perimetral público para todo el ecosistema LagnaroK. Termina TLS/HTTP3 en Edge y distribuye dos Cloudflare Tunnels (ro3.lagnarok.online hacia oracle-micro-2; lagnarok/cp/db hacia keldon-nuc) más el registro DNS A directo (no proxied) game.lagnarok.online -> ro3-proxy (DNS A directo).',
+          ports: [
+            { port: '443', proto: 'HTTPS / HTTP3', role: 'ro3.lagnarok.online, lagnarok.online, cp.lagnarok.online, db.lagnarok.online' },
+            { port: '53', proto: 'DNS', role: 'Registro A directo game.lagnarok.online -> ro3-proxy (DNS A directo) (actualizable por oci-checker)' },
+            { port: '7844', proto: 'QUIC / TCP', role: 'Conectores cloudflared (túneles Cloudflare Zero Trust (CDN y Web))' }
+          ],
+          files: [
+            'oracle-micro-2:/etc/cloudflared/config.yml',
+            'keldon-nuc:/etc/cloudflared/config.yml'
+          ]
+        },
+        {
+          id: 'genesis-publisher',
+          parent: 'layer-edge',
+          label: 'Publisher Oficial\nupdate.genesis3.is',
+          type: 'edge',
+          repo: 'k3ldon/Lro3',
+          host: 'update.genesis3.is (br-gru-1.linodeobjects)',
+          subnet: 'CDN Externo (São Paulo)',
+          pos: { x: 200, y: 265 },
+          description: 'Fuente oficial de releases del cliente RO3 (manifiestos firmados RSA-3072 y paquetes ZIP ~23 GB). Consultado diariamente a las 06:03 por Ro3Emu.ClientTools en keldon-nuc para generar releases delta inmutables en canary.',
+          ports: [
+            { port: '443', proto: 'HTTPS (in)', role: 'Manifiestos RSA-3072 y paquetes ZIP delta del cliente base' }
+          ],
+          files: [
+            'Lro3/docs/official-sync-pipeline.md',
+            'Lro3/src/Ro3Emu.ClientTools/OfficialSync.cs'
+          ]
+        },
+        {
+          id: 'github-ci',
+          parent: 'layer-edge',
+          label: 'GitHub Actions CI/CD\n(3 Repositorios)',
+          type: 'ci',
+          repo: 'Lro3 · Lro3-iOS · Lro3-Android',
+          host: 'github.com/k3ldon/*',
+          subnet: 'GitHub Runners (ubuntu-latest / macos-15)',
+          pos: { x: 840, y: 265 },
+          description: 'Pipelines automatizados de compilación y pruebas: .NET 10 CI/Tests/Releases en Lro3; GameCI Unity + Xcode macOS-15 + E2E Simulator en Lro3-iOS (genera Lro3-iOS.ipa); Android NDK + GameCI + Play Compliance + E2E Emulator en Lro3-Android (genera APK/AAB).',
+          ports: [
+            { port: '443', proto: 'HTTPS', role: 'Artifacts, GitHub Releases, Unity/Wwise assets y webhooks' }
+          ],
+          files: [
+            'Lro3/.github/workflows/ci.yml',
+            'Lro3-iOS/.github/workflows/build-ipa.yml',
+            'Lro3-Android/.github/workflows/build-apk.yml'
+          ]
+        },
+
+        // --- Layer 3: Oracle Cloud Santiago ---
+        {
+          id: 'oci-micro2-cdn',
+          parent: 'layer-oci',
+          label: 'oracle-micro-2\nNginx + Cloudflared CDN',
+          type: 'proxy',
+          repo: 'Infraestructura Live',
+          host: 'OCI Santiago (IP pública oculta) · VCN Privada · Tailscale Mesh',
+          subnet: 'OCI VCN 10.0.0.0/24 (sa-santiago-1)',
+          pos: { x: 230, y: 470 },
+          description: 'VM.Standard.E2.1.Micro (Ubuntu 24.04, kernel 7.0.0-1021-oracle, 1 GB RAM + 1 GB Swap) dedicada al tráfico web y descarga de parches de ro3.lagnarok.online. Aloja los 28 GB de /opt/ro3emu/patchrepo (chunks, packs, channels, manifests) y reenvía los 5 endpoints SDK hacia ro3-proxy por red privada VCN (con backup Tailscale al NUC).',
+          ports: [
+            { port: '8790', proto: 'HTTP (local)', role: 'Nginx patchrepo CDN + proxy_pass SDK (upstream ro3_sdk)' },
+            { port: '41641', proto: 'UDP', role: 'Tailscale WireGuard directo (persistido en iptables)' },
+            { port: '22', proto: 'SSH', role: 'Administración ubuntu y réplica rsync usuario patchsync' }
+          ],
+          files: [
+            'oracle-micro-2:/etc/nginx/sites-available/ro3.lagnarok.online',
+            'oracle-micro-2:/etc/cloudflared/config.yml',
+            'oracle-micro-2:/opt/ro3emu/patchrepo (28 GB)'
+          ]
+        },
+        {
+          id: 'oci-haproxy',
+          parent: 'layer-oci',
+          label: 'ro3-proxy\nHAProxy Game Relay',
+          type: 'proxy',
+          repo: 'Infraestructura Live',
+          host: 'OCI Santiago (IP pública oculta) · VCN Privada · Tailscale Mesh',
+          subnet: 'OCI VCN 10.0.0.0/24 (sa-santiago-1)',
+          pos: { x: 540, y: 470 },
+          description: 'VM.Standard.E2.1.Micro (Ubuntu 24.04, kernel 7.0.0-1021-oracle, 1 GB RAM + 1 GB Swap, disco al 9%) dedicada a baja latencia para game.lagnarok.online. HAProxy balancea TCP con failover automático: primario por túnel SSH inverso directo del NUC (localhost:15380/12000/13100) y respaldo por Tailscale (Tailscale).',
+          ports: [
+            { port: '5380', proto: 'TCP (in)', role: 'SDK/HTTP relay (público + VCN privado desde oracle-micro-2)' },
+            { port: '20000', proto: 'TCP (in)', role: 'MicroGate relay hacia NUC (:12000 directo / :20000 TS)' },
+            { port: '33100', proto: 'TCP (in)', role: 'GameGate relay hacia NUC (:13100 directo / :33100 TS)' },
+            { port: '22', proto: 'SSH (in)', role: 'Terminación del túnel inverso ro3-tunnel.service desde NUC' }
+          ],
+          files: [
+            'ro3-proxy:/etc/haproxy/haproxy.cfg'
+          ]
+        },
+        {
+          id: 'oci-derper',
+          parent: 'layer-oci',
+          label: 'ro3-proxy\nTailscale DERP Santiago',
+          type: 'network',
+          repo: 'Infraestructura Live',
+          host: 'derp-santiago.<tailnet>.ts.net',
+          subnet: 'OCI VCN 10.0.0.0/24 (sa-santiago-1)',
+          pos: { x: 840, y: 470 },
+          description: 'Servidor Tailscale DERP privado en Santiago (derper.service con -verify-clients=true) para mantener baja latencia dentro de Chile cuando los nodos requieren relay. Incluye renovación automática de certificado TLS mediante derper-cert-renew.timer (días 1 y 15 de cada mes).',
+          ports: [
+            { port: '443', proto: 'TCP (TLS)', role: 'DERP HTTPS relay autenticado para el tailnet' },
+            { port: '3478', proto: 'UDP', role: 'STUN NAT traversal para clientes Tailscale' },
+            { port: '80', proto: 'TCP', role: 'Redirección HTTP de derper' }
+          ],
+          files: [
+            'ro3-proxy:/etc/systemd/system/derper.service',
+            'ro3-proxy:/etc/systemd/system/derper-cert-renew.timer'
+          ]
+        },
+
+        // --- Layer 4: Mesh & Tunnels ---
+        {
+          id: 'ts-mesh',
+          parent: 'layer-mesh',
+          label: 'Tailscale WireGuard Mesh\n+ Túnel SSH Inverso',
+          type: 'network',
+          repo: 'Infraestructura Live',
+          host: '100.64.0.0/10 · ro3-tunnel.service',
+          subnet: 'Tailscale Mesh + SSH -R',
+          pos: { x: 540, y: 660 },
+          description: 'Plano de interconexión cifrada que enlaza las dos VMs de Oracle Santiago con keldon-nuc y keldon-intel. Combina WireGuard (UDP 41641, exit nodes en NUC e Intel) para administración, failover de HAProxy y rsync de parches, junto al túnel SSH persistente ro3-tunnel.service (-R 15380/12000/13100) para el tráfico en vivo del juego.',
+          ports: [
+            { port: '41641', proto: 'UDP', role: 'WireGuard peer-to-peer entre todos los nodos' },
+            { port: '15380 / 12000 / 13100', proto: 'SSH -R (loopback)', role: 'Reenvío inverso de puertos 5380, 20000 y 33100 hacia ro3-proxy' }
+          ],
+          files: [
+            'keldon-nuc:/etc/systemd/system/ro3-tunnel.service'
+          ]
+        },
+
+        // --- Layer 5: Homelab Core (keldon-nuc) ---
+        {
+          id: 'nuc-nginx',
+          parent: 'layer-nuc',
+          label: 'Nginx + Cloudflared\n(keldon-nuc Ingress)',
+          type: 'proxy',
+          repo: 'Infraestructura Live',
+          host: 'Homelab Core · cloudflared 2026.12.2',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 120, y: 860 },
+          description: 'Ingress HTTP local en keldon-nuc conectado al túnel Cloudflare Web. Enruta lagnarok.online y cp.lagnarok.online hacia Ro3Emu (:5380) y cp-panel (:3210), y db.lagnarok.online hacia lro3db (:3100). También expone el patchrepo local en :8790.',
+          ports: [
+            { port: '80', proto: 'HTTP (local)', role: 'Virtual hosts lagnarok.online, cp.lagnarok.online y db.lagnarok.online' },
+            { port: '8790', proto: 'HTTP (local)', role: 'Repositorio local de parches (/opt/ro3emu/patchrepo)' }
+          ],
+          files: [
+            'keldon-nuc:/etc/cloudflared/config.yml',
+            'keldon-nuc:/etc/nginx/sites-available/lagnarok.online',
+            'keldon-nuc:/etc/nginx/sites-available/cp.lagnarok.online',
+            'keldon-nuc:/etc/nginx/sites-available/db.lagnarok.online'
+          ]
+        },
+        {
+          id: 'nuc-ro3emu',
+          parent: 'layer-nuc',
+          label: 'RO3Emu Game Server\n(.NET 10 · ro3emu.service)',
+          type: 'game',
+          repo: 'k3ldon/Lro3',
+          host: 'Homelab Core (Tailscale) · Cluster: LagnaroK',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 350, y: 860 },
+          description: 'Emulador principal de Ragnarok Online 3 en C# / .NET 10. GameLoop single-threaded con tick de 50 ms, sistema de reservas OwnerRegistry, pipeline HTTP/SDK -> MicroGate -> GameGate (Phonest + RC4 + zlib), economy ledger auditable, métricas /ro3emu/metrics y despliegue con rollback automático vía tools/ops/deploy-nuc.ps1.',
+          ports: [
+            { port: '5380', proto: 'HTTP / TCP', role: 'SDK login (/sdk/login), /serverlist/v2/168/serverlist.json, /ro3emu/status, /ro3emu/metrics, /gift-card/use/v2' },
+            { port: '20000', proto: 'TCP', role: 'MicroGate (LoginService, cluster, amigos, rankings, tokens)' },
+            { port: '33100', proto: 'TCP', role: 'GameGate (GameSession, combate, mapas, gremios, subastas)' }
+          ],
+          files: [
+            'Lro3/src/Ro3Emu.Server/appsettings.json',
+            'Lro3/docs/architecture.md',
+            'Lro3/tools/ops/deploy-nuc.ps1'
+          ]
+        },
+        {
+          id: 'nuc-sqlite',
+          parent: 'layer-nuc',
+          label: 'SQLite WAL\n(ro3emu.db)',
+          type: 'database',
+          repo: 'k3ldon/Lro3',
+          host: '/opt/ro3emu/data/ro3emu.db',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 350, y: 1005 },
+          description: 'Base de datos única en modo WAL con escritura serializada (ro3-db-writer, synchronous=FULL, 256 MB caché), 4 read workers para gameplay, 2 read workers aislados para el panel, libro mayor económico (operation_receipt / economy_entry) y backups online cada 6 horas con quick_check.',
+          ports: [
+            { port: 'Local FS', proto: 'SQLite WAL', role: 'Escritor único + pools de lectura concurrente en /opt/ro3emu/data' }
+          ],
+          files: [
+            'Lro3/docs/decisions/0002-sqlite-wal-single-writer-read-pools.md',
+            'Lro3/docs/decisions/0003-commit-before-reply-and-economy-ledger.md'
+          ]
+        },
+        {
+          id: 'nuc-cppanel',
+          parent: 'layer-nuc',
+          label: 'Control Panel\n(cp-panel · Node.js)',
+          type: 'service',
+          repo: 'Infraestructura Live',
+          host: 'localhost:3210 (cp.lagnarok.online)',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 120, y: 1005 },
+          description: 'Panel web de jugadores y administración (cp-panel.service en /opt/cp-panel/current) publicado en https://cp.lagnarok.online y embebido en lagnarok.online vía Nginx. Se integra con los endpoints HTTP de Ro3Emu (:5380).',
+          ports: [
+            { port: '3210', proto: 'HTTP (loopback)', role: 'Backend Node.js proxied por Nginx (:80)' }
+          ],
+          files: [
+            'keldon-nuc:/etc/systemd/system/cp-panel.service',
+            'keldon-nuc:/etc/nginx/sites-available/cp.lagnarok.online'
+          ]
+        },
+        {
+          id: 'nuc-lro3db',
+          parent: 'layer-nuc',
+          label: 'LRO3 Web DB\n(Docker lro3db)',
+          type: 'database',
+          repo: 'k3ldon/Lro3_DB',
+          host: 'localhost:3100 -> 3000 (db.lagnarok.online)',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 580, y: 1005 },
+          description: 'Aplicación web de base de datos de ítems, monstruos y habilidades de LagnaroK corriendo en contenedor Docker local (lro3db) y expuesta en https://db.lagnarok.online a través de Nginx + Cloudflared.',
+          ports: [
+            { port: '3100 -> 3000', proto: 'HTTP (Docker)', role: 'Web app db.lagnarok.online enlazada en loopback' }
+          ],
+          files: [
+            'keldon-nuc:/etc/nginx/sites-available/db.lagnarok.online'
+          ]
+        },
+        {
+          id: 'nuc-sync',
+          parent: 'layer-nuc',
+          label: 'Official Sync Pipeline\n(ro3-sync.timer)',
+          type: 'ci',
+          repo: 'k3ldon/Lro3',
+          host: 'keldon-nuc · 06:03 diario',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 810, y: 860 },
+          description: 'Pipeline automatizado de actualizaciones oficiales: Ro3Emu.ClientTools descarga deltas desde update.genesis3.is, verifica SHA-256/RSA-3072, aplica parches con gate-key y publica en canary (/opt/ro3emu/patchrepo). Luego ro3-sync-oracle.service replica por rsync/SSH hacia oracle-micro-2 (tailscale-micro-2).',
+          ports: [
+            { port: '443', proto: 'HTTPS (out)', role: 'Descarga oficial desde update.genesis3.is' },
+            { port: '22', proto: 'SSH / rsync (out)', role: 'Réplica de 28 GB hacia patchsync@oracle-micro-2' }
+          ],
+          files: [
+            'Lro3/tools/sync/ro3-sync.sh',
+            'Lro3/tools/sync/ro3-sync.timer',
+            'keldon-nuc:/usr/local/bin/ro3-sync.sh'
+          ]
+        },
+        {
+          id: 'nuc-mail',
+          parent: 'layer-nuc',
+          label: 'Mail Relay\n(Postfix + OpenDKIM)',
+          type: 'service',
+          repo: 'k3ldon/Lro3',
+          host: 'localhost:25 · bot@lagnarok.online',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 580, y: 860 },
+          description: 'Servicio SMTP local con firma OpenDKIM utilizado por AuthEndpoints.cs de Ro3Emu para enviar códigos de verificación y activación de cuentas desde bot@lagnarok.online.',
+          ports: [
+            { port: '25', proto: 'SMTP (loopback)', role: 'Recepción local de correos transaccionales y envío saliente firmado con DKIM' }
+          ],
+          files: [
+            'Lro3/src/Ro3Emu.Server/Http/AuthEndpoints.cs'
+          ]
+        },
+        {
+          id: 'nuc-nodes',
+          parent: 'layer-nuc',
+          label: 'DNS & Nodos GTD\n(AdGuard · Docker)',
+          type: 'service',
+          repo: 'Infraestructura Live',
+          host: 'keldon-nuc · Red Comercial',
+          subnet: 'Homelab · keldon-nuc',
+          pos: { x: 810, y: 1005 },
+          description: 'Contenedores auxiliares en keldon-nuc: AdGuard Home v1.0.3 (DNS), Watchtower (auto-update) y nodos de ancho de banda/validación (dawn-validator:v3, titan-edge, honeygain, grass:v8.1.0 en :5800).',
+          ports: [
+            { port: '53', proto: 'DNS', role: 'AdGuard Home v1.0.3' },
+            { port: '5800', proto: 'HTTP (Docker)', role: 'Interfaz web Grass v8.1.0' }
+          ],
+          files: [
+            'keldon-nuc (Docker Engine + Watchtower)'
+          ]
+        },
+
+        // --- Layer 6: Homelab Ops (keldon-intel) ---
+        {
+          id: 'intel-sniper',
+          parent: 'layer-intel',
+          label: 'OCI Ampere Sniper\n(oci-checker.service)',
+          type: 'ci',
+          repo: 'Infraestructura Live',
+          host: 'Homelab Ops · /opt/oci-bot',
+          subnet: 'Homelab · keldon-intel',
+          pos: { x: 1090, y: 860 },
+          description: 'Centinela Python (ampere_sniper.py) que sondea capacidad VM.Standard.A1.Flex en OCI sa-santiago-1 cada 125-155s (sin 429, caché de límites 30 min, prioridad Tier 3 1 OCPU/6 GB y auto-escalado hasta 4 OCPUs/24 GB). Al capturar la instancia, actualiza el registro DNS game.lagnarok.online en Cloudflare y notifica por Telegram.',
+          ports: [
+            { port: '443', proto: 'HTTPS (out)', role: 'API OCI sa-santiago-1, Cloudflare DNS API y Telegram Bot API' }
+          ],
+          files: [
+            'keldon-intel:/opt/oci-bot/ampere_sniper.py',
+            'keldon-intel:/etc/systemd/system/oci-checker.service'
+          ]
+        },
+        {
+          id: 'intel-bots',
+          parent: 'layer-intel',
+          label: 'Bots, OmniRoute\n& Plex Media',
+          type: 'service',
+          repo: 'Infraestructura Live',
+          host: 'Homelab Ops · Red Residencial',
+          subnet: 'Homelab · keldon-intel',
+          pos: { x: 1310, y: 860 },
+          description: 'Servicios systemd 24/7 en keldon-intel: keldon-homelab-bot (monitoreo Telegram de keldon-intel y keldon-nuc vía SSH Tailscale), omniroute v3.8.56, pionex-scalper, Plex Media Server v1.43.6 y cloudflared 2026.12.2.',
+          ports: [
+            { port: '22', proto: 'SSH (out)', role: 'Monitoreo remoto de keldon-nuc vía Tailscale (Tailscale)' },
+            { port: '32400', proto: 'TCP', role: 'Plex Media Server' }
+          ],
+          files: [
+            'keldon-intel:/opt/keldon-homelab-bot/bot.py',
+            'keldon-intel:/etc/systemd/system/omniroute.service',
+            'keldon-intel:/etc/systemd/system/pionex-scalper.service'
+          ]
+        },
+        {
+          id: 'intel-nodes',
+          parent: 'layer-intel',
+          label: 'MystNodes 1.43.9\n& Nodos Residenciales',
+          type: 'service',
+          repo: 'Infraestructura Live',
+          host: 'Homelab Ops · Red Residencial',
+          subnet: 'Homelab · keldon-intel',
+          pos: { x: 1200, y: 1005 },
+          description: 'Contenedores y servicios de red residencial en Red Residencial: MystNodes 1.43.9 (Tequilapi :4449), AdGuard Home v1.0.3, EarnApp 1.651.510, Honeygain, Grass v8.1.0, DAWN Validator v3, Titan Edge y Watchtower.',
+          ports: [
+            { port: '4449', proto: 'HTTP (local)', role: 'MystNodes Node UI & Tequilapi (/tequilapi/healthcheck)' },
+            { port: '53', proto: 'DNS', role: 'AdGuard Home v1.0.3' }
+          ],
+          files: [
+            'keldon-intel (Docker Engine + Watchtower + earnapp.service)'
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 3. NETWORK CONNECTIONS (EDGES)
+      // =========================================================================
+      const EDGES = [
+        // Clients -> Cloudflare (Web/API/Patches)
+        { id: 'e-ios-cf', source: 'client-ios', target: 'cf-edge', label: ':443 API + Parches', proto: 'HTTPS / HTTP3', port: '443', kind: 'primary', note: 'ServerList, /sdk/login (con client_version), /notice-list y parches live.json en ro3.lagnarok.online.' },
+        { id: 'e-and-cf', source: 'client-android', target: 'cf-edge', label: ':443 API + Parches', proto: 'HTTPS / HTTP3', port: '443', kind: 'primary', note: 'API de login, serverlist, gift-cards y servicio dataSync contra ro3.lagnarok.online.' },
+        { id: 'e-pc-cf', source: 'client-pc', target: 'cf-edge', label: ':443 Launcher/Web', proto: 'HTTPS / HTTP3', port: '443', kind: 'primary', note: 'Descarga FastCDC/packs en ro3.lagnarok.online, Auth en lagnarok.online, CP y Web DB.' },
+
+        // Clients -> OCI HAProxy direct TCP (via DNS A game.lagnarok.online)
+        { id: 'e-ios-hap', source: 'client-ios', target: 'oci-haproxy', label: 'TCP :20000/:33100', proto: 'TCP Phonest+RC4', port: '20000, 33100', kind: 'game', note: 'Conexión directa a game.lagnarok.online (ro3-proxy Santiago) para MicroGate y GameGate.' },
+        { id: 'e-and-hap', source: 'client-android', target: 'oci-haproxy', label: 'TCP :20000/:33100', proto: 'TCP Phonest+RC4', port: '20000, 33100', kind: 'game', note: 'Tráfico de juego Android directo a HAProxy Santiago (ro3-proxy Santiago).' },
+        { id: 'e-pc-hap', source: 'client-pc', target: 'oci-haproxy', label: 'TCP :20000/:33100', proto: 'TCP Phonest+RC4', port: '20000, 33100', kind: 'game', note: 'Tráfico de juego PC directo a HAProxy Santiago (MicroGate + GameGate).' },
+
+        // GitHub CI -> Clients
+        { id: 'e-ci-ios', source: 'github-ci', target: 'client-ios', label: 'IPA + E2E', proto: 'GitHub Actions', port: '443', kind: 'ci', note: 'build-ipa.yml (GameCI + Xcode macOS-15) genera Lro3-iOS.ipa y dispara e2e-simulator.yml.' },
+        { id: 'e-ci-and', source: 'github-ci', target: 'client-android', label: 'APK/AAB', proto: 'GitHub Actions', port: '443', kind: 'ci', note: 'build-apk.yml (NDK + GameCI) compila APK/AAB firmado y valida compliance Google Play.' },
+        { id: 'e-ci-pc', source: 'github-ci', target: 'client-pc', label: 'CI .NET 10', proto: 'GitHub Actions', port: '443', kind: 'ci', note: 'ci.yml, client-dlls.yml y release.yml publican binarios de launcher y servidor.' },
+
+        // Cloudflare Tunnels -> OCI micro-2 & keldon-nuc
+        { id: 'e-cf-micro2', source: 'cf-edge', target: 'oci-micro2-cdn', label: 'Tunnel ro3 (:8790)', proto: 'QUIC / HTTP2', port: '8790', kind: 'primary', note: 'Túnel Cloudflare CDN entrega todo ro3.lagnarok.online al Nginx :8790 en oracle-micro-2.' },
+        { id: 'e-cf-nuc', source: 'cf-edge', target: 'nuc-nginx', label: 'Tunnel lagnarok/cp/db', proto: 'QUIC / HTTP2', port: '80', kind: 'primary', note: 'Túnel Cloudflare Web enruta lagnarok.online, www, cp.lagnarok.online y db.lagnarok.online al NUC.' },
+        { id: 'e-cf-hap-dns', source: 'cf-edge', target: 'oci-haproxy', label: 'DNS A game', proto: 'DNS (Direct)', port: '53', kind: 'dashed', note: 'Resolución DNS directa sin proxy HTTP hacia ro3-proxy en OCI Santiago.' },
+
+        // OCI internal VCN (oracle-micro-2 -> ro3-proxy:5380)
+        { id: 'e-micro2-hap', source: 'oci-micro2-cdn', target: 'oci-haproxy', label: 'VCN :5380', proto: 'HTTP (VCN)', port: '5380', kind: 'primary', note: 'Upstream primario de los 5 endpoints SDK desde oracle-micro-2 (vcn-micro-2) a ro3-proxy (vcn-ro3-proxy:5380).' },
+
+        // OCI <-> Mesh <-> NUC
+        { id: 'e-hap-mesh', source: 'oci-haproxy', target: 'ts-mesh', label: 'SSH -R + TS Backup', proto: 'SSH Reverse / WG', port: '15380, 12000, 13100', kind: 'game', note: 'Primario por túnel SSH inverso en loopback y failover automático a Tailscale Mesh (privado).' },
+        { id: 'e-micro2-mesh', source: 'oci-micro2-cdn', target: 'ts-mesh', label: 'Backup SDK + rsync', proto: 'WireGuard / SSH', port: '5380, 22', kind: 'dashed', note: 'Respaldo SDK hacia tailscale-nuc:5380 y recepción de rsync desde keldon-nuc.' },
+        { id: 'e-derp-mesh', source: 'oci-derper', target: 'ts-mesh', label: 'DERP :443 / STUN :3478', proto: 'TLS / STUN', port: '443, 3478', kind: 'dashed', note: 'Relay Tailscale privado en Santiago para el tailnet completo.' },
+        { id: 'e-mesh-ro3', source: 'ts-mesh', target: 'nuc-ro3emu', label: ':5380/:20000/:33100', proto: 'TCP / Phonest', port: '5380, 20000, 33100', kind: 'game', note: 'Entrega el tráfico de juego y SDK directamente a Ro3Emu.Server en keldon-nuc.' },
+
+        // Sync Pipeline
+        { id: 'e-gen-sync', source: 'genesis-publisher', target: 'nuc-sync', label: 'Sync 06:03 (~23 GB)', proto: 'HTTPS (RSA-3072)', port: '443', kind: 'ci', note: 'Ro3Emu.ClientTools descarga manifiestos firmados y deltas oficiales hacia /opt/ro3emu/client-base.' },
+        { id: 'e-sync-mesh', source: 'nuc-sync', target: 'ts-mesh', label: 'rsync -> micro-2', proto: 'SSH / rsync', port: '22', kind: 'ci', note: 'ro3-sync-oracle.service replica los 28 GB de /opt/ro3emu/patchrepo a patchsync@oracle-micro-2.' },
+
+        // Inside keldon-nuc
+        { id: 'e-nuc-ngx-ro3', source: 'nuc-nginx', target: 'nuc-ro3emu', label: ':5380 SDK', proto: 'HTTP', port: '5380', kind: 'primary', note: 'Proxy inverso de lagnarok.online y cp.lagnarok.online hacia endpoints HTTP de Ro3Emu.' },
+        { id: 'e-nuc-ngx-cp', source: 'nuc-nginx', target: 'nuc-cppanel', label: ':3210 Panel', proto: 'HTTP', port: '3210', kind: 'primary', note: 'Enruta cp.lagnarok.online y vistas web hacia cp-panel.service.' },
+        { id: 'e-nuc-ngx-db', source: 'nuc-nginx', target: 'nuc-lro3db', label: ':3100 Web DB', proto: 'HTTP', port: '3100', kind: 'primary', note: 'Enruta db.lagnarok.online hacia el contenedor Docker lro3db.' },
+        { id: 'e-ro3-sqlite', source: 'nuc-ro3emu', target: 'nuc-sqlite', label: 'SQLite WAL', proto: 'SQLite Local', port: 'FS', kind: 'game', note: 'Persistencia transaccional con commit-before-reply y ledger económico.' },
+        { id: 'e-cp-ro3', source: 'nuc-cppanel', target: 'nuc-ro3emu', label: 'API :5380', proto: 'HTTP', port: '5380', kind: 'dashed', note: 'Consultas de estado, cuentas y administración del servidor.' },
+        { id: 'e-ro3-mail', source: 'nuc-ro3emu', target: 'nuc-mail', label: 'SMTP :25', proto: 'SMTP + DKIM', port: '25', kind: 'dashed', note: 'Envío de códigos de registro desde bot@lagnarok.online.' },
+
+        // keldon-intel -> OCI / Cloudflare / Mesh
+        { id: 'e-sniper-oci', source: 'intel-sniper', target: 'oci-haproxy', label: 'OCI API (125-155s)', proto: 'HTTPS OCI SDK', port: '443', kind: 'ci', note: 'Monitorea capacidad Ampere A1.Flex en sa-santiago-1 para aprovisionar ro3-oracle-ampere.' },
+        { id: 'e-sniper-cf', source: 'intel-sniper', target: 'cf-edge', label: 'Auto-DNS game', proto: 'HTTPS CF API', port: '443', kind: 'dashed', note: 'Si captura la instancia Ampere, actualiza automáticamente el registro A de game.lagnarok.online.' },
+        { id: 'e-bots-mesh', source: 'intel-bots', target: 'ts-mesh', label: 'SSH Monitor', proto: 'SSH / Tailscale', port: '22', kind: 'dashed', note: 'keldon-homelab-bot supervisa servicios y contenedores de keldon-intel y keldon-nuc.' }
+      ];
+
+      // =========================================================================
+      // 4. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        theme: 'dark',
+        activeTypes: new Set(Object.keys(SERVICE_TYPES)),
+        searchQuery: '',
+        selectedId: null,
+        selectedIsEdge: false,
+        showEdgeLabels: true,
+        currentLayer: 'all',
+        currentLayout: 'preset'
+      };
+
+      const nodeMap = new Map(NODES.map(n => [n.id, n]));
+      const layerMap = new Map(LAYERS.map(l => [l.id, l]));
+      const edgeMap = new Map(EDGES.map(e => [e.id, e]));
+
+      let cy = null;
+
+      // DOM References
+      const els = {
+        cy: document.getElementById('cy'),
+        loadingOverlay: document.getElementById('loadingOverlay'),
+        overlayTitle: document.getElementById('overlayTitle'),
+        overlayDesc: document.getElementById('overlayDesc'),
+        retryBtn: document.getElementById('retryBtn'),
+        emptyBanner: document.getElementById('emptyBanner'),
+        resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+        hudCounter: document.getElementById('hudCounter'),
+        searchInput: document.getElementById('searchInput'),
+        searchCount: document.getElementById('searchCount'),
+        searchClear: document.getElementById('searchClear'),
+        kbdHint: document.getElementById('kbdHint'),
+        searchResults: document.getElementById('searchResults'),
+        typeFilters: document.getElementById('typeFilters'),
+        layerJump: document.getElementById('layerJump'),
+        layoutSelect: document.getElementById('layoutSelect'),
+        toggleLabelsBtn: document.getElementById('toggleLabelsBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        themeLabel: document.getElementById('themeLabel'),
+        inspectorToggleBtn: document.getElementById('inspectorToggleBtn'),
+        inspector: document.getElementById('inspector'),
+        inspectorContent: document.getElementById('inspectorContent'),
+        zoomInBtn: document.getElementById('zoomInBtn'),
+        zoomOutBtn: document.getElementById('zoomOutBtn'),
+        zoomReadout: document.getElementById('zoomReadout'),
+        fitBtn: document.getElementById('fitBtn'),
+        centerSelBtn: document.getElementById('centerSelBtn'),
+        clearSelBtn: document.getElementById('clearSelBtn')
+      };
+
+      // =========================================================================
+      // 5. BUILD CONTROLS (FILTERS & LAYER SELECTOR)
+      // =========================================================================
+      function buildFilterChips() {
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'chip active';
+        allBtn.dataset.type = 'all';
+        allBtn.textContent = 'Todos (' + NODES.length + ')';
+        allBtn.addEventListener('click', () => {
+          state.activeTypes = new Set(Object.keys(SERVICE_TYPES));
+          syncFilterChips();
+          applyFilters(false, true);
+        });
+        els.typeFilters.appendChild(allBtn);
+
+        Object.entries(SERVICE_TYPES).forEach(([key, meta]) => {
+          const count = NODES.filter(n => n.type === key).length;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip active';
+          btn.dataset.type = key;
+          btn.innerHTML = '<span class="dot" style="background:' + meta.color + '"></span>' + escapeHtml(meta.label) + ' (' + count + ')';
+          btn.addEventListener('click', () => {
+            const allSelected = state.activeTypes.size === Object.keys(SERVICE_TYPES).length;
+            if (allSelected) {
+              // Solo mode on first click when all are active
+              state.activeTypes = new Set([key]);
+            } else if (state.activeTypes.has(key)) {
+              state.activeTypes.delete(key);
+              if (state.activeTypes.size === 0) {
+                state.activeTypes = new Set(Object.keys(SERVICE_TYPES));
+              }
+            } else {
+              state.activeTypes.add(key);
+            }
+            syncFilterChips();
+            applyFilters(false, true);
+          });
+          els.typeFilters.appendChild(btn);
+        });
+      }
+
+      function syncFilterChips() {
+        const allActive = state.activeTypes.size === Object.keys(SERVICE_TYPES).length;
+        els.typeFilters.querySelectorAll('.chip').forEach(btn => {
+          const t = btn.dataset.type;
+          if (t === 'all') {
+            btn.classList.toggle('active', allActive);
+          } else {
+            btn.classList.toggle('active', state.activeTypes.has(t));
+          }
+        });
+      }
+
+      function buildLayerDropdown() {
+        LAYERS.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l.id;
+          opt.textContent = l.shortLabel;
+          els.layerJump.appendChild(opt);
+        });
+      }
+
+      // =========================================================================
+      // 6. CYTOSCAPE STYLING (DARK & LIGHT THEMES)
+      // =========================================================================
+      function getCyStyles(theme) {
+        const isDark = theme === 'dark';
+        const groupBg = isDark ? 'rgba(20, 29, 42, 0.72)' : 'rgba(255, 255, 255, 0.85)';
+        const groupBorder = isDark ? '#2a3a50' : '#c6d3e3';
+        const groupText = isDark ? '#8ba1ba' : '#475569';
+        const edgeColor = isDark ? '#4a607a' : '#8599b2';
+        const edgeText = isDark ? '#9fb3c8' : '#334155';
+        const edgeTextBg = isDark ? '#0e151f' : '#ffffff';
+
+        const styles = [
+          {
+            selector: 'node.layer-group',
+            style: {
+              'shape': 'round-rectangle',
+              'background-color': groupBg,
+              'border-color': groupBorder,
+              'border-width': 1.2,
+              'border-style': 'dashed',
+              'padding': '26px',
+              'label': 'data(label)',
+              'text-valign': 'top',
+              'text-halign': 'center',
+              'text-margin-y': 14,
+              'font-family': "'IBM Plex Mono', monospace",
+              'font-size': '10.5px',
+              'font-weight': 600,
+              'color': groupText,
+              'min-zoomed-font-size': 7
+            }
+          },
+          {
+            selector: 'node.service-node',
+            style: {
+              'shape': 'round-rectangle',
+              'width': 176,
+              'height': 62,
+              'padding': '8px',
+              'label': 'data(label)',
+              'text-wrap': 'wrap',
+              'text-max-width': '160px',
+              'text-valign': 'center',
+              'text-halign': 'center',
+              'font-family': "'Plus Jakarta Sans', sans-serif",
+              'font-size': '12px',
+              'font-weight': 600,
+              'line-height': 1.28,
+              'border-width': 1.8,
+              'transition-property': 'opacity, border-width, border-color',
+              'transition-duration': '140ms'
+            }
+          },
+          {
+            selector: 'edge',
+            style: {
+              'width': 1.8,
+              'line-color': edgeColor,
+              'target-arrow-color': edgeColor,
+              'target-arrow-shape': 'triangle',
+              'arrow-scale': 0.9,
+              'curve-style': 'bezier',
+              'control-point-step-size': 36,
+              'label': state.showEdgeLabels ? 'data(label)' : '',
+              'font-family': "'IBM Plex Mono', monospace",
+              'font-size': '9.5px',
+              'color': edgeText,
+              'text-background-color': edgeTextBg,
+              'text-background-opacity': 0.92,
+              'text-background-padding': '3px',
+              'text-background-shape': 'roundrectangle',
+              'text-rotation': 'none',
+              'min-zoomed-font-size': 7,
+              'transition-property': 'opacity, line-color, width',
+              'transition-duration': '140ms'
+            }
+          },
+          {
+            selector: 'edge[kind="game"]',
+            style: {
+              'line-color': isDark ? '#10b981' : '#059669',
+              'target-arrow-color': isDark ? '#10b981' : '#059669',
+              'width': 2.4
+            }
+          },
+          {
+            selector: 'edge[kind="ci"]',
+            style: {
+              'line-color': isDark ? '#ea580c' : '#c2410c',
+              'target-arrow-color': isDark ? '#ea580c' : '#c2410c',
+              'line-style': 'dashed',
+              'line-dash-pattern': [6, 4]
+            }
+          },
+          {
+            selector: 'edge[kind="dashed"]',
+            style: {
+              'line-style': 'dotted',
+              'width': 1.6
+            }
+          },
+          {
+            selector: '.dimmed',
+            style: {
+              'opacity': isDark ? 0.16 : 0.25
+            }
+          },
+          {
+            selector: 'node.highlighted',
+            style: {
+              'border-width': 3,
+              'z-index': 20
+            }
+          },
+          {
+            selector: 'edge.highlighted',
+            style: {
+              'width': 3,
+              'line-color': '#3b82f6',
+              'target-arrow-color': '#3b82f6',
+              'opacity': 1,
+              'z-index': 20
+            }
+          },
+          {
+            selector: 'node.search-match',
+            style: {
+              'border-width': 3.2,
+              'border-color': '#facc15'
+            }
+          },
+          {
+            selector: 'node:selected',
+            style: {
+              'border-width': 3.2,
+              'border-color': '#3b82f6'
+            }
+          },
+          {
+            selector: 'edge:selected',
+            style: {
+              'width': 3.2,
+              'line-color': '#3b82f6',
+              'target-arrow-color': '#3b82f6'
+            }
+          }
+        ];
+
+        // Per-service-type node colors
+        Object.entries(SERVICE_TYPES).forEach(([key, meta]) => {
+          styles.push({
+            selector: 'node.service-node[type="' + key + '"]',
+            style: {
+              'background-color': isDark ? meta.darkBg : meta.lightBg,
+              'border-color': meta.color,
+              'color': isDark ? meta.textDark : meta.textLight
+            }
+          });
+        });
+
+        return styles;
+      }
+
+      // =========================================================================
+      // 7. INITIALIZE CYTOSCAPE
+      // =========================================================================
+      function initGraph() {
+        if (typeof window.cytoscape !== 'function') {
+          els.overlayTitle.textContent = 'No se pudo cargar Cytoscape.js';
+          els.overlayDesc.textContent = 'Este archivo requiere acceso al CDN jsDelivr para cargar Cytoscape.js 3.30.4. Verifica tu conexión a internet y vuelve a intentar.';
+          els.retryBtn.style.display = 'inline-block';
+          return;
+        }
+
+        const elements = [];
+
+        // Add parent layer groups
+        LAYERS.forEach(l => {
+          elements.push({
+            group: 'nodes',
+            classes: 'layer-group',
+            data: { id: l.id, label: l.label, isGroup: true }
+          });
+        });
+
+        // Add service nodes
+        NODES.forEach(n => {
+          elements.push({
+            group: 'nodes',
+            classes: 'service-node',
+            data: {
+              id: n.id,
+              parent: n.parent,
+              label: n.label,
+              type: n.type,
+              isGroup: false
+            },
+            position: { x: n.pos.x, y: n.pos.y }
+          });
+        });
+
+        // Add edges
+        EDGES.forEach(e => {
+          elements.push({
+            group: 'edges',
+            data: {
+              id: e.id,
+              source: e.source,
+              target: e.target,
+              label: e.label,
+              kind: e.kind
+            }
+          });
+        });
+
+        cy = cytoscape({
+          container: els.cy,
+          elements: elements,
+          style: getCyStyles(state.theme),
+          layout: { name: 'preset', padding: 36, fit: true },
+          minZoom: 0.25,
+          maxZoom: 2.6,
+          wheelSensitivity: 0.22
+        });
+
+        // Events
+        cy.on('tap', 'node.service-node', evt => {
+          selectNode(evt.target.id(), false);
+        });
+
+        cy.on('tap', 'node.layer-group', evt => {
+          selectGroup(evt.target.id());
+        });
+
+        cy.on('tap', 'edge', evt => {
+          selectEdge(evt.target.id());
+        });
+
+        cy.on('tap', evt => {
+          if (evt.target === cy) {
+            clearSelection();
+          }
+        });
+
+        cy.on('zoom', () => {
+          updateZoomReadout();
+        });
+
+        cy.ready(() => {
+          els.loadingOverlay.classList.remove('visible');
+          updateZoomReadout();
+          updateHudCounter();
+          renderEmptyInspector();
+        });
+      }
+
+      // =========================================================================
+      // 8. SELECTION & INSPECTOR RENDERING
+      // =========================================================================
+      function openInspector() {
+        els.inspector.classList.remove('collapsed');
+        els.inspectorToggleBtn.setAttribute('aria-pressed', 'true');
+        if (cy) setTimeout(() => cy.resize(), 40);
+      }
+
+      function closeInspector() {
+        els.inspector.classList.add('collapsed');
+        els.inspectorToggleBtn.setAttribute('aria-pressed', 'false');
+        if (cy) setTimeout(() => cy.resize(), 40);
+      }
+
+      function selectNode(id, centerOnNode) {
+        const meta = nodeMap.get(id);
+        if (!meta || !cy) return;
+
+        state.selectedId = id;
+        state.selectedIsEdge = false;
+
+        const target = cy.getElementById(id);
+        cy.elements().removeClass('dimmed highlighted');
+        cy.elements().unselect();
+        target.select();
+
+        // Highlight node + immediate neighbors + connecting edges + their parent layers
+        const neighborhood = target.closedNeighborhood();
+        const visibleServiceNodes = cy.nodes('.service-node:visible');
+        visibleServiceNodes.difference(neighborhood).addClass('dimmed');
+        cy.edges(':visible').difference(neighborhood).addClass('dimmed');
+        neighborhood.addClass('highlighted');
+
+        if (centerOnNode) {
+          cy.animate({
+            center: { eles: target },
+            zoom: Math.max(cy.zoom(), 1.05)
+          }, { duration: 260, easing: 'ease-out' });
+        }
+
+        openInspector();
+        renderNodeInspector(meta);
+      }
+
+      function selectGroup(layerId) {
+        const layer = layerMap.get(layerId);
+        if (!layer || !cy) return;
+
+        state.selectedId = layerId;
+        state.selectedIsEdge = false;
+        cy.elements().removeClass('dimmed highlighted');
+        cy.elements().unselect();
+
+        const groupEl = cy.getElementById(layerId);
+        groupEl.select();
+        const children = groupEl.children(':visible');
+        const keep = children.union(children.connectedEdges()).union(groupEl);
+        cy.nodes('.service-node:visible').difference(children).addClass('dimmed');
+        cy.edges(':visible').difference(keep).addClass('dimmed');
+
+        openInspector();
+        renderLayerInspector(layer);
+      }
+
+      function selectEdge(edgeId) {
+        const edge = edgeMap.get(edgeId);
+        if (!edge || !cy) return;
+
+        state.selectedId = edgeId;
+        state.selectedIsEdge = true;
+        cy.elements().removeClass('dimmed highlighted');
+        cy.elements().unselect();
+
+        const el = cy.getElementById(edgeId);
+        el.select();
+        const endpoints = el.connectedNodes();
+        cy.nodes('.service-node:visible').difference(endpoints).addClass('dimmed');
+        cy.edges(':visible').difference(el).addClass('dimmed');
+        endpoints.addClass('highlighted');
+        el.addClass('highlighted');
+
+        openInspector();
+        renderEdgeInspector(edge);
+      }
+
+      function clearSelection() {
+        state.selectedId = null;
+        state.selectedIsEdge = false;
+        if (cy) {
+          cy.elements().removeClass('dimmed highlighted');
+          cy.elements().unselect();
+        }
+        renderEmptyInspector();
+        applyFilters(true);
+      }
+
+      function plural(n, sing, plur) {
+        return n + ' ' + (n === 1 ? sing : plur);
+      }
+
+      function renderEmptyInspector() {
+        const layerButtons = LAYERS.map(l => {
+          const count = NODES.filter(n => n.parent === l.id).length;
+          return (
+            '<button type="button" class="dep-btn" data-jump-layer="' + l.id + '">' +
+              '<div class="dep-row">' +
+                '<span class="dep-name">' + escapeHtml(l.shortLabel) + '</span>' +
+                '<span class="dep-proto">' + plural(count, 'nodo', 'nodos') + '</span>' +
+              '</div>' +
+              '<span class="dep-note">' + escapeHtml(l.subnet) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        els.inspectorContent.innerHTML =
+          '<div class="inspector-header">' +
+            '<div>' +
+              '<div class="inspector-type">INSPECTOR DE TOPOLOGÍA</div>' +
+              '<h2 class="inspector-title">Resumen de Infraestructura</h2>' +
+              '<p class="inspector-subtitle">' + NODES.length + ' nodos · ' + EDGES.length + ' conexiones · ' + LAYERS.length + ' capas</p>' +
+            '</div>' +
+            '<button type="button" class="close-btn" id="closeInspectorInner" title="Cerrar panel" aria-label="Cerrar panel">&times;</button>' +
+          '</div>' +
+          '<div class="inspector-body">' +
+            '<p class="desc-text">Haz clic en cualquier nodo, enlace o capa del mapa para ver sus puertos, dependencias entrantes/salientes, archivos de origen y arquitectura.</p>' +
+            '<div>' +
+              '<h3 class="section-title">Capas y Subredes</h3>' +
+              '<div class="quick-list">' + layerButtons + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Atajos de teclado</h3>' +
+              '<div class="files-list">' +
+                '<div class="file-pill">/ : enfocar búsqueda</div>' +
+                '<div class="file-pill">+ / - / 0 : acercar, alejar o ajustar vista</div>' +
+                '<div class="file-pill">Esc : limpiar selección</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        bindInspectorCommonEvents();
+        els.inspectorContent.querySelectorAll('[data-jump-layer]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const lid = btn.dataset.jumpLayer;
+            focusLayer(lid);
+            selectGroup(lid);
+          });
+        });
+      }
+
+      function renderNodeInspector(node) {
+        const typeMeta = SERVICE_TYPES[node.type];
+        const layer = layerMap.get(node.parent);
+        const outgoing = EDGES.filter(e => e.source === node.id);
+        const incoming = EDGES.filter(e => e.target === node.id);
+
+        const portsRows = (node.ports && node.ports.length)
+          ? node.ports.map(p =>
+              '<tr>' +
+                '<td class="port-mono">' + escapeHtml(p.port) + '</td>' +
+                '<td class="port-mono">' + escapeHtml(p.proto) + '</td>' +
+                '<td>' + escapeHtml(p.role) + '</td>' +
+              '</tr>'
+            ).join('')
+          : '<tr><td colspan="3">Sin puertos de red expuestos.</td></tr>';
+
+        const outHtml = outgoing.length
+          ? outgoing.map(e => {
+              const target = nodeMap.get(e.target);
+              return (
+                '<button type="button" class="dep-btn" data-goto-node="' + e.target + '">' +
+                  '<div class="dep-row">' +
+                    '<span class="dep-name">' + escapeHtml(target ? target.label.replace(/\n/g, ' ') : e.target) + '</span>' +
+                    '<span class="dep-proto">' + escapeHtml(e.proto + ' · ' + e.port) + '</span>' +
+                  '</div>' +
+                  '<span class="dep-note">' + escapeHtml(e.note) + '</span>' +
+                '</button>'
+              );
+            }).join('')
+          : '<p class="desc-text">Sin dependencias salientes registradas.</p>';
+
+        const inHtml = incoming.length
+          ? incoming.map(e => {
+              const source = nodeMap.get(e.source);
+              return (
+                '<button type="button" class="dep-btn" data-goto-node="' + e.source + '">' +
+                  '<div class="dep-row">' +
+                    '<span class="dep-name">' + escapeHtml(source ? source.label.replace(/\n/g, ' ') : e.source) + '</span>' +
+                    '<span class="dep-proto">' + escapeHtml(e.proto + ' · ' + e.port) + '</span>' +
+                  '</div>' +
+                  '<span class="dep-note">' + escapeHtml(e.note) + '</span>' +
+                '</button>'
+              );
+            }).join('')
+          : '<p class="desc-text">Sin conexiones entrantes registradas.</p>';
+
+        const filesHtml = (node.files || []).map(f => '<div class="file-pill">' + escapeHtml(f) + '</div>').join('');
+
+        els.inspectorContent.innerHTML =
+          '<div class="inspector-header">' +
+            '<div>' +
+              '<div class="inspector-type"><span class="dot" style="background:' + typeMeta.color + '"></span>' + escapeHtml(typeMeta.label.toUpperCase()) + '</div>' +
+              '<h2 class="inspector-title">' + escapeHtml(node.label.replace(/\n/g, ' ')) + '</h2>' +
+              '<p class="inspector-subtitle">' + escapeHtml(node.host) + '</p>' +
+            '</div>' +
+            '<button type="button" class="close-btn" id="closeInspectorInner" title="Cerrar panel" aria-label="Cerrar panel">&times;</button>' +
+          '</div>' +
+          '<div class="inspector-body">' +
+            '<div class="meta-grid">' +
+              '<div class="meta-box"><span class="meta-k">Capa / Subred</span><span class="meta-v">' + escapeHtml(node.subnet) + '</span></div>' +
+              '<div class="meta-box"><span class="meta-k">Origen / Repo</span><span class="meta-v">' + escapeHtml(node.repo) + '</span></div>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Descripción</h3>' +
+              '<p class="desc-text">' + escapeHtml(node.description) + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Puertos y Protocolos</h3>' +
+              '<table class="ports-table">' +
+                '<thead><tr><th>Puerto</th><th>Proto</th><th>Función</th></tr></thead>' +
+                '<tbody>' + portsRows + '</tbody>' +
+              '</table>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Dependencias salientes (' + outgoing.length + ')</h3>' +
+              '<div class="dep-list">' + outHtml + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Dependencias entrantes (' + incoming.length + ')</h3>' +
+              '<div class="dep-list">' + inHtml + '</div>' +
+            '</div>' +
+            (filesHtml ? '<div><h3 class="section-title">Referencias en Repositorios / Infra</h3><div class="files-list">' + filesHtml + '</div></div>' : '') +
+            (layer ? '<div><button type="button" class="btn-icon" style="width:100%" data-jump-layer="' + layer.id + '">Enfocar capa: ' + escapeHtml(layer.label.replace(/^CAPA \d+ · /, '')) + '</button></div>' : '') +
+          '</div>';
+
+        bindInspectorCommonEvents();
+        els.inspectorContent.querySelectorAll('[data-goto-node]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.dataset.gotoNode;
+            ensureNodeVisible(targetId);
+            selectNode(targetId, true);
+          });
+        });
+        els.inspectorContent.querySelectorAll('[data-jump-layer]').forEach(btn => {
+          btn.addEventListener('click', () => focusLayer(btn.dataset.jumpLayer));
+        });
+      }
+
+      function renderLayerInspector(layer) {
+        const members = NODES.filter(n => n.parent === layer.id);
+        const membersHtml = members.map(n => {
+          const tm = SERVICE_TYPES[n.type];
+          return (
+            '<button type="button" class="dep-btn" data-goto-node="' + n.id + '">' +
+              '<div class="dep-row">' +
+                '<span class="dep-name">' + escapeHtml(n.label.replace(/\n/g, ' ')) + '</span>' +
+                '<span class="dep-proto" style="color:' + tm.color + '">' + escapeHtml(tm.label) + '</span>' +
+              '</div>' +
+              '<span class="dep-note">' + escapeHtml(n.host) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        els.inspectorContent.innerHTML =
+          '<div class="inspector-header">' +
+            '<div>' +
+              '<div class="inspector-type">CAPA / SUBRED</div>' +
+              '<h2 class="inspector-title">' + escapeHtml(layer.label.replace(/^CAPA \d+ · /, '')) + '</h2>' +
+              '<p class="inspector-subtitle">' + escapeHtml(layer.subnet) + '</p>' +
+            '</div>' +
+            '<button type="button" class="close-btn" id="closeInspectorInner" title="Cerrar panel" aria-label="Cerrar panel">&times;</button>' +
+          '</div>' +
+          '<div class="inspector-body">' +
+            '<div>' +
+              '<h3 class="section-title">Descripción de la capa</h3>' +
+              '<p class="desc-text">' + escapeHtml(layer.description) + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Nodos en esta capa (' + members.length + ')</h3>' +
+              '<div class="dep-list">' + membersHtml + '</div>' +
+            '</div>' +
+          '</div>';
+
+        bindInspectorCommonEvents();
+        els.inspectorContent.querySelectorAll('[data-goto-node]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.dataset.gotoNode;
+            ensureNodeVisible(targetId);
+            selectNode(targetId, true);
+          });
+        });
+      }
+
+      function renderEdgeInspector(edge) {
+        const src = nodeMap.get(edge.source);
+        const dst = nodeMap.get(edge.target);
+
+        els.inspectorContent.innerHTML =
+          '<div class="inspector-header">' +
+            '<div>' +
+              '<div class="inspector-type">CONEXIÓN DE RED</div>' +
+              '<h2 class="inspector-title">' + escapeHtml(edge.label) + '</h2>' +
+              '<p class="inspector-subtitle">' + escapeHtml(edge.proto + ' · Puerto ' + edge.port) + '</p>' +
+            '</div>' +
+            '<button type="button" class="close-btn" id="closeInspectorInner" title="Cerrar panel" aria-label="Cerrar panel">&times;</button>' +
+          '</div>' +
+          '<div class="inspector-body">' +
+            '<div>' +
+              '<h3 class="section-title">Descripción del flujo</h3>' +
+              '<p class="desc-text">' + escapeHtml(edge.note) + '</p>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Origen</h3>' +
+              '<button type="button" class="dep-btn" data-goto-node="' + edge.source + '">' +
+                '<span class="dep-name">' + escapeHtml(src ? src.label.replace(/\n/g, ' ') : edge.source) + '</span>' +
+                '<span class="dep-note">' + escapeHtml(src ? src.host : '') + '</span>' +
+              '</button>' +
+            '</div>' +
+            '<div>' +
+              '<h3 class="section-title">Destino</h3>' +
+              '<button type="button" class="dep-btn" data-goto-node="' + edge.target + '">' +
+                '<span class="dep-name">' + escapeHtml(dst ? dst.label.replace(/\n/g, ' ') : edge.target) + '</span>' +
+                '<span class="dep-note">' + escapeHtml(dst ? dst.host : '') + '</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+
+        bindInspectorCommonEvents();
+        els.inspectorContent.querySelectorAll('[data-goto-node]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.dataset.gotoNode;
+            ensureNodeVisible(targetId);
+            selectNode(targetId, true);
+          });
+        });
+      }
+
+      function bindInspectorCommonEvents() {
+        const closeBtn = document.getElementById('closeInspectorInner');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', closeInspector);
+        }
+      }
+
+      // =========================================================================
+      // 9. FILTERING, SEARCH & LAYOUTS
+      // =========================================================================
+      function nodeMatchesSearch(node, q) {
+        if (!q) return true;
+        const haystack = [
+          node.id,
+          node.label,
+          node.host,
+          node.subnet,
+          node.repo,
+          node.description,
+          SERVICE_TYPES[node.type].label,
+          ...(node.ports || []).map(p => p.port + ' ' + p.proto + ' ' + p.role),
+          ...(node.files || [])
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      }
+
+      function applyFilters(skipSearchDropdown, autoFit) {
+        if (!cy) return;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matches = [];
+
+        cy.batch(() => {
+          cy.nodes('.service-node').forEach(ele => {
+            const meta = nodeMap.get(ele.id());
+            const typeOk = state.activeTypes.has(meta.type);
+            const layerOk = state.currentLayer === 'all' || meta.parent === state.currentLayer;
+
+            if (typeOk && layerOk) {
+              ele.style('display', 'element');
+              if (q) {
+                if (nodeMatchesSearch(meta, q)) {
+                  ele.addClass('search-match').removeClass('dimmed');
+                  matches.push(meta);
+                } else {
+                  ele.removeClass('search-match').addClass('dimmed');
+                }
+              } else {
+                ele.removeClass('search-match');
+                if (!state.selectedId) ele.removeClass('dimmed');
+              }
+            } else {
+              ele.style('display', 'none');
+              ele.removeClass('search-match');
+            }
+          });
+
+          // Hide layer groups with no visible children
+          cy.nodes('.layer-group').forEach(g => {
+            const hasVisibleChild = g.children().some(ch => ch.style('display') !== 'none');
+            g.style('display', hasVisibleChild ? 'element' : 'none');
+          });
+
+          // Show edges only when both endpoints are visible
+          cy.edges().forEach(edge => {
+            const srcVis = edge.source().style('display') !== 'none';
+            const dstVis = edge.target().style('display') !== 'none';
+            edge.style('display', (srcVis && dstVis) ? 'element' : 'none');
+            if (q) {
+              const srcM = edge.source().hasClass('search-match');
+              const dstM = edge.target().hasClass('search-match');
+              edge.toggleClass('dimmed', !(srcM || dstM));
+            } else if (!state.selectedId) {
+              edge.removeClass('dimmed');
+            }
+          });
+        });
+
+        const visibleCount = cy.nodes('.service-node:visible').length;
+        const isEmpty = visibleCount === 0 || (q.length > 0 && matches.length === 0);
+        els.emptyBanner.classList.toggle('visible', isEmpty);
+
+        // Search count & dropdown
+        if (q) {
+          els.searchCount.textContent = matches.length + '/' + visibleCount;
+          els.searchClear.classList.add('visible');
+          els.kbdHint.style.display = 'none';
+          if (!skipSearchDropdown) renderSearchDropdown(matches);
+        } else {
+          els.searchCount.textContent = '';
+          els.searchClear.classList.remove('visible');
+          els.kbdHint.style.display = '';
+          els.searchResults.classList.remove('open');
+        }
+
+        if (autoFit && visibleCount > 0) {
+          cy.resize();
+          cy.animate({ fit: { eles: cy.elements(':visible'), padding: 48 } }, { duration: 240 });
+        }
+
+        updateHudCounter(q ? matches.length : null);
+      }
+
+      function renderSearchDropdown(matches) {
+        if (!matches.length) {
+          els.searchResults.innerHTML = '<div class="search-item"><span class="search-item-sub">Sin resultados para "' + escapeHtml(state.searchQuery) + '"</span></div>';
+          els.searchResults.classList.add('open');
+          return;
+        }
+
+        els.searchResults.innerHTML = matches.slice(0, 10).map(n => {
+          const tm = SERVICE_TYPES[n.type];
+          return (
+            '<button type="button" class="search-item" role="option" data-pick-node="' + n.id + '">' +
+              '<div class="search-item-main">' +
+                '<span class="search-item-name">' + escapeHtml(n.label.replace(/\n/g, ' ')) + '</span>' +
+                '<span class="search-item-sub">' + escapeHtml(n.host) + '</span>' +
+              '</div>' +
+              '<span class="dot" style="background:' + tm.color + '"></span>' +
+            '</button>'
+          );
+        }).join('');
+        els.searchResults.classList.add('open');
+
+        els.searchResults.querySelectorAll('[data-pick-node]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            els.searchResults.classList.remove('open');
+            selectNode(btn.dataset.pickNode, true);
+          });
+        });
+      }
+
+      function ensureNodeVisible(nodeId) {
+        const meta = nodeMap.get(nodeId);
+        if (!meta) return;
+        let changed = false;
+        if (!state.activeTypes.has(meta.type)) {
+          state.activeTypes.add(meta.type);
+          syncFilterChips();
+          changed = true;
+        }
+        if (state.currentLayer !== 'all' && state.currentLayer !== meta.parent) {
+          state.currentLayer = 'all';
+          els.layerJump.value = 'all';
+          changed = true;
+        }
+        if (changed) applyFilters(true);
+      }
+
+      function focusLayer(layerId) {
+        if (!cy) return;
+        if (layerId === 'all') {
+          state.currentLayer = 'all';
+          els.layerJump.value = 'all';
+          applyFilters(true);
+          cy.animate({ fit: { eles: cy.elements(':visible'), padding: 36 } }, { duration: 260 });
+          return;
+        }
+        state.currentLayer = layerId;
+        els.layerJump.value = layerId;
+        applyFilters(true);
+        const g = cy.getElementById(layerId);
+        if (g.length) {
+          cy.animate({ fit: { eles: g, padding: 50 } }, { duration: 280 });
+        }
+      }
+
+      function runLayout(name) {
+        if (!cy) return;
+        state.currentLayout = name;
+        let opts;
+        if (name === 'preset') {
+          cy.nodes('.service-node').forEach(ele => {
+            const meta = nodeMap.get(ele.id());
+            if (meta) ele.position({ x: meta.pos.x, y: meta.pos.y });
+          });
+          cy.animate({ fit: { eles: cy.elements(':visible'), padding: 36 } }, { duration: 280 });
+          return;
+        } else if (name === 'breadthfirst') {
+          opts = {
+            name: 'breadthfirst',
+            directed: true,
+            padding: 40,
+            spacingFactor: 1.15,
+            roots: '#client-ios, #client-android, #client-pc, #genesis-publisher, #github-ci',
+            animate: true,
+            animationDuration: 350
+          };
+        } else {
+          opts = {
+            name: 'cose',
+            padding: 40,
+            nodeRepulsion: 9000,
+            idealEdgeLength: 130,
+            nestingFactor: 1.2,
+            animate: true,
+            animationDuration: 420
+          };
+        }
+        cy.layout(opts).run();
+      }
+
+      function updateZoomReadout() {
+        if (!cy) return;
+        els.zoomReadout.textContent = Math.round(cy.zoom() * 100) + '%';
+      }
+
+      function updateHudCounter(searchMatchCount) {
+        if (!cy) return;
+        const visNodes = cy.nodes('.service-node:visible').length;
+        const visEdges = cy.edges(':visible').length;
+        const visLayers = cy.nodes('.layer-group:visible').length;
+        if (typeof searchMatchCount === 'number') {
+          els.hudCounter.textContent = plural(searchMatchCount, 'coincidencia', 'coincidencias') + ' · ' + visNodes + '/' + NODES.length + ' nodos';
+        } else {
+          els.hudCounter.textContent = visNodes + '/' + NODES.length + ' ' + (visNodes === 1 ? 'nodo' : 'nodos') + ' · ' + plural(visEdges, 'enlace', 'enlaces') + ' · ' + plural(visLayers, 'capa', 'capas');
+        }
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute('data-theme', theme);
+        els.themeLabel.textContent = theme === 'dark' ? 'Claro' : 'Oscuro';
+        els.themeToggleBtn.setAttribute('aria-pressed', String(theme === 'light'));
+        if (cy) {
+          cy.style(getCyStyles(theme));
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // =========================================================================
+      // 10. WIRE EVENT LISTENERS
+      // =========================================================================
+      function bindGlobalControls() {
+        // Search
+        els.searchInput.addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          applyFilters();
+        });
+
+        els.searchInput.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            const first = els.searchResults.querySelector('[data-pick-node]');
+            if (first) {
+              e.preventDefault();
+              first.click();
+            }
+          } else if (e.key === 'Escape') {
+            els.searchResults.classList.remove('open');
+            els.searchInput.blur();
+          }
+        });
+
+        els.searchClear.addEventListener('click', () => {
+          state.searchQuery = '';
+          els.searchInput.value = '';
+          applyFilters();
+          els.searchInput.focus();
+        });
+
+        document.addEventListener('click', e => {
+          if (!e.target.closest('.search-wrap')) {
+            els.searchResults.classList.remove('open');
+          }
+        });
+
+        // Reset Filters
+        els.resetFiltersBtn.addEventListener('click', () => {
+          state.activeTypes = new Set(Object.keys(SERVICE_TYPES));
+          state.currentLayer = 'all';
+          state.searchQuery = '';
+          els.searchInput.value = '';
+          els.layerJump.value = 'all';
+          syncFilterChips();
+          clearSelection();
+          cy.animate({ fit: { eles: cy.elements(':visible'), padding: 36 } }, { duration: 240 });
+        });
+
+        // Layer dropdown & Layout dropdown
+        els.layerJump.addEventListener('change', e => focusLayer(e.target.value));
+        els.layoutSelect.addEventListener('change', e => runLayout(e.target.value));
+
+        // Edge labels toggle
+        els.toggleLabelsBtn.addEventListener('click', () => {
+          state.showEdgeLabels = !state.showEdgeLabels;
+          els.toggleLabelsBtn.setAttribute('aria-pressed', String(state.showEdgeLabels));
+          if (cy) cy.style(getCyStyles(state.theme));
+        });
+
+        // Theme toggle
+        els.themeToggleBtn.addEventListener('click', () => {
+          setTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        // Inspector toggle
+        els.inspectorToggleBtn.addEventListener('click', () => {
+          if (els.inspector.classList.contains('collapsed')) {
+            openInspector();
+          } else {
+            closeInspector();
+          }
+        });
+
+        // Zoom dock
+        els.zoomInBtn.addEventListener('click', () => {
+          if (!cy) return;
+          cy.animate({ zoom: { level: Math.min(cy.zoom() * 1.25, cy.maxZoom()), renderedPosition: { x: els.cy.clientWidth / 2, y: els.cy.clientHeight / 2 } } }, { duration: 150 });
+        });
+
+        els.zoomOutBtn.addEventListener('click', () => {
+          if (!cy) return;
+          cy.animate({ zoom: { level: Math.max(cy.zoom() / 1.25, cy.minZoom()), renderedPosition: { x: els.cy.clientWidth / 2, y: els.cy.clientHeight / 2 } } }, { duration: 150 });
+        });
+
+        els.fitBtn.addEventListener('click', () => {
+          if (!cy) return;
+          cy.animate({ fit: { eles: cy.elements(':visible'), padding: 36 } }, { duration: 240 });
+        });
+
+        els.centerSelBtn.addEventListener('click', () => {
+          if (!cy) return;
+          if (state.selectedId) {
+            const el = cy.getElementById(state.selectedId);
+            if (el.length) {
+              cy.animate({ fit: { eles: el.isNode() ? el : el.connectedNodes(), padding: 110 } }, { duration: 240 });
+              return;
+            }
+          }
+          cy.animate({ fit: { eles: cy.elements(':visible'), padding: 36 } }, { duration: 240 });
+        });
+
+        els.clearSelBtn.addEventListener('click', clearSelection);
+
+        els.retryBtn.addEventListener('click', () => location.reload());
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+          const inInput = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT');
+          if (e.key === '/' && !inInput) {
+            e.preventDefault();
+            els.searchInput.focus();
+          } else if (e.key === 'Escape' && !inInput) {
+            clearSelection();
+          } else if ((e.key === '+' || e.key === '=') && !inInput) {
+            els.zoomInBtn.click();
+          } else if (e.key === '-' && !inInput) {
+            els.zoomOutBtn.click();
+          } else if (e.key === '0' && !inInput) {
+            els.fitBtn.click();
+          }
+        });
+      }
+
+      // Bootstrap
+      buildFilterChips();
+      buildLayerDropdown();
+      bindGlobalControls();
+      initGraph();
+    })();
+  </script>
+</body>
+</html>
