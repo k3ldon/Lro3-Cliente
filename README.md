@@ -86,12 +86,13 @@ El repositorio del servidor y código fuente de la plataforma se encuentra en [*
 - **Canal en Español Completo**: Traducción profunda de interfaces, habilidades, misiones, diálogos y descripciones mediante `es_overrides.tsv` y `translations_es/`, con 100% de cobertura y 0 textos faltantes.
 - **Selector In-Game**: Integración en el motor de Unity (`LanguageHook.cs`) permitiendo alternar entre Español e Inglés directamente desde el menú nativo de `Ajustes -> Idioma del sistema` en el cliente de PC.
 
-#### 9. Fidelidad de Cliente y Parches IL (Releases `official-140085-r5` → `official-140104`)
+#### 9. Fidelidad de Cliente, Parches IL y Cinemáticas (`official-140085-r5` → `official-140105`)
 - Solución al problema de colisión de basenames en el recovery manifest oficial firmado con RSA (`HappyEngine.Resource.dll`), implementando un parche IL en publish time (`DisambiguateLegacyBasenames`) que preserva la integridad criptográfica oficial sin requerir alteraciones al manifest firmado.
-- Soporte del cliente actualizado `official-140104` mediante hot-update de DLLs (`client-dlls`: `Ro3Emu.ClientHooks.dll` / `Ro3Emu.Loc.dll`), sin reinstalación del juego.
+- Soporte completo del cliente actualizado **`official-140105`** con validación de versión en `/sdk/login` y hot-update automático de DLLs (`client-dlls`: `Ro3Emu.ClientHooks.dll` / `Ro3Emu.Loc.dll`).
+- **Subtítulos bilingües EN/ES (`22pt`)** en las 7 cinemáticas con voz/canción (`VideoSubtitles.cs`), recuperación de audio `AVProWwiseBridge` y aislamiento visual limpio durante `SelectRoleEnter.mp4`.
 
 #### 10. Panel de Control Web Corporativo ([cp.lagnarok.online](https://cp.lagnarok.online))
-- Aplicación web desarrollada en Next.js con diseño corporativo, monitor de rates y jugadores en vivo, conmutación instantánea de modo mantenimiento sin reinicio (0 ms), editor de ajustes autoritativos del servidor (`/admin/servidor`), monitor de reinicio de servicio con captura de logs y portal de seguridad de cuenta.
+- Aplicación web en Next.js con monitoreo de rates y jugadores en vivo, conmutación instantánea de modo mantenimiento (0 ms), gestión en caliente de opciones (`POST/GET /ro3emu/options`, incluyendo `AutoLoot` con cofres en el suelo, `GmPanelEnabled`, `ChristmasContent` y multiplicadores), **control granular de los 38 eventos y políticas** (`POST /ro3emu/events`), monitor de reinicio con logs y portal 2FA.
 
 ---
 
@@ -109,7 +110,7 @@ El repositorio del servidor y código fuente de la plataforma se encuentra en [*
 | **Mundo y Exploración** | NPCs estáticos sin interacción. | **Despacho de acciones (Opcode 31207)** con NPCs interactivos, lore y misiones en más de 10 ciudades. |
 | **Gráficos en PC** | Calidad móvil estándar de Unity. | **Potenciador Gráfico URP en tiempo real (F10 / `/gfx`)**: sombras 4K, mallas LODX, SMAA + FSR RCAS y SSR. |
 | **Personalización** | Tintes básicos limitados. | **NPC Alba en Prontera**: más de 700 paletas de ropa Kamishi con **vista previa 3D in-game interactiva**. |
-| **Contenido `official-140104`** | Sin soporte post-140085. | **PvP Flag** (NPC Boya, bonus EXP, hostilidad autoritativa) y **Weekly Pack** (TowerSweepBank, MvpBank, DodoBank, cofres 7011..7015), montura **Deniro** y actividades semanales — con paridad total del servidor ([k3ldon/Lro3](https://github.com/k3ldon/Lro3)). |
+| **Contenido `official-140105`** | Sin soporte post-140085. | Validación de versión `140105`, **PvP Flag** (NPC Boya), **Weekly Pack** (TowerSweepBank, MvpBank, DodoBank, cofres 7011..7015), carrito de compras, **subtítulos EN/ES en cinemáticas**, **AutoLoot configurable** (cofres en el suelo), cosméticos de Navidad y control en vivo de 38 eventos ([k3ldon/Lro3](https://github.com/k3ldon/Lro3)). |
 
 ---
 
@@ -145,6 +146,8 @@ El cliente de escritorio de LagnaroK se distribuye para Windows de 64 bits en do
 - **Modo PC Clásico**: Desplazamiento por clic izquierdo sobre el suelo con marcador visual de ruta (*Path GFX*) y rotación libre con clic derecho.
 - **Hotbar PC de 9 Casillas**: Ranuras ampliadas 7, 8 y 9 dedicadas para habilidades activas y consumibles.
 - **Zoom Táctico (+30%)**: Mayor ángulo de visión que persiste entre cargas y cinemáticas.
+- **Subtítulos Bilingües EN/ES (`22pt`) y Audio de Cinemáticas**: Subtítulos sincronizados en tiempo real para las 7 cinemáticas con voz/canción, audio `AVProWwiseBridge` recuperado y pantalla limpia sin superposición de UI ni personajes durante videos de historia y selección.
+- **AutoLoot Configurable y Click-to-Attack**: Opción de servidor para botín directo al inventario o cofres interactivos en el suelo (`GroundLootService`), con ataque por clic izquierdo activado por defecto en personajes nuevos.
 - **Idioma Español Nativo**: Selecciona "Español" directamente en `Ajustes -> Idioma del sistema` en el juego.
 
 ---
@@ -176,7 +179,9 @@ El cliente de escritorio de LagnaroK se distribuye para Windows de 64 bits en do
 ## 🔗 Enlaces Oficiales del Ecosistema
 
 - 📦 **Repositorio del Servidor (Lro3)**: [https://github.com/k3ldon/Lro3](https://github.com/k3ldon/Lro3)
-- 💻 **Repositorio del Cliente (Lro3-Cliente)**: [https://github.com/k3ldon/Lro3-Cliente](https://github.com/k3ldon/Lro3-Cliente)
+- 💻 **Repositorio del Cliente PC (Lro3-Cliente)**: [https://github.com/k3ldon/Lro3-Cliente](https://github.com/k3ldon/Lro3-Cliente)
+- 📱 **Cliente Nativo iOS (ARM64 / Metal)**: [https://github.com/k3ldon/Lro3-iOS](https://github.com/k3ldon/Lro3-iOS) (`v1.0.94`)
+- 🤖 **Cliente Nativo Android (ARM64 IL2CPP)**: [https://github.com/k3ldon/Lro3-Android](https://github.com/k3ldon/Lro3-Android) (`v1.0.92`)
 - 🌐 **Sitio Web Oficial**: [https://lagnarok.online](https://lagnarok.online)
 - 📊 **Panel de Control y Base de Datos**: [https://cp.lagnarok.online](https://cp.lagnarok.online)
 - 🛡️ **Seguridad de Cuenta y 2FA**: [https://cp.lagnarok.online/account/security](https://cp.lagnarok.online/account/security)
